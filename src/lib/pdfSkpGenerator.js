@@ -33,7 +33,6 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
 
-  // Kop / Header Resmi Laporan (Sesuai Contoh PDF Bidang PDSKP Pasaman)
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.text(schema.judulPdf, pageW / 2, 14, { align: "center" });
@@ -49,7 +48,6 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
     doc.text(`No. Validasi SKP : ${laporan.nomor_dokumen_skp}`, pageW - 14, 32, { align: "right" });
   }
 
-  // Susun Kolom & Baris Tabel
   const cols = [{ header: "NO", dataKey: "no" }, ...schema.columns.map((c) => ({ header: c.label.toUpperCase(), dataKey: c.key }))];
 
   const bodyRows = items.map((rowObj, idx) => {
@@ -61,7 +59,6 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
     return r;
   });
 
-  // Baris TOTAL Otomatis di bagian bawah tabel
   const totalRow = { no: "" };
   schema.columns.forEach((c, idx) => {
     if (idx === 0) {
@@ -83,21 +80,21 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
     styles: {
       fontSize: 7.5,
       cellPadding: 2,
-      textColor:,
-      lineColor:,
+      textColor: "#1e293b",
+      lineColor: "#64748b",
       lineWidth: 0.2,
       valign: "middle",
     },
     headStyles: {
-      fillColor:,
-      textColor:,
+      fillColor: "#e2e8f0",
+      textColor: "#0f172a",
       fontStyle: "bold",
       halign: "center",
     },
     didParseCell: (data) => {
       if (data.row.index === bodyRows.length - 1) {
         data.cell.styles.fontStyle = "bold";
-        data.cell.styles.fillColor =;
+        data.cell.styles.fillColor = "#f1f5f9";
       }
       if (data.column.dataKey === "no") {
         data.cell.styles.halign = "center";
@@ -105,7 +102,6 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
     },
   });
 
-  // Blok Tanda Tangan Berjenjang (Koordinator Penyuluh & Kepala Bidang PDSKP)
   let finalY = (doc.lastAutoTable?.finalY || 140) + 10;
   if (finalY > 165) {
     doc.addPage();
@@ -116,7 +112,6 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
     ? new Date(laporan.tgl_validasi_kabid).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })
     : new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
 
-  // Kiri: Koordinator Penyuluh
   const leftX = 35;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
@@ -133,7 +128,6 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   doc.setFont("helvetica", "normal");
   doc.text(`NIP. ${koordinator?.nip || "-"}`, leftX, finalY + 30.5);
 
-  // Kanan: Kepala Bidang PDSKP (Sahlan Siregar, S.Pi)
   const rightX = pageW - 95;
   doc.text(`Lubuk Sikaping, ${tglSah}`, rightX, finalY);
   doc.text(kabid?.jabatan || "Kabid PDSKP", rightX, finalY + 4.5);
@@ -148,7 +142,6 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   doc.setFont("helvetica", "normal");
   doc.text(`NIP. ${kabid?.nip || "198404042010011018"}`, rightX, finalY + 30.5);
 
-  // QR Code Bukti Validasi Elektronik SKP di Tengah Bawah
   if (laporan.status === "disetujui_final") {
     const qrPayload = `SAH SKP DINAS PERIKANAN PASAMAN | No: ${laporan.nomor_dokumen_skp || laporan.id} | Penyuluh: ${penyuluh?.nama_lengkap} | Kabid: ${kabid?.nama_lengkap || "SAHLAN SIREGAR, S.Pi"}`;
     const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 120, margin: 1 });
