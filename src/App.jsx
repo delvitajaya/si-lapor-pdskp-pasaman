@@ -44,7 +44,7 @@ export default function App() {
     setProfiles(allProf || []);
     setLaporanList(lapData || []);
   };
-    useEffect(() => {
+  useEffect(() => {
     supabase.auth.getSession().then(({ data: { session: s } }) => {
       setSession(s);
       if (s?.user?.id) loadAllData(s.user.id).finally(() => setAuthLoading(false));
@@ -124,7 +124,7 @@ export default function App() {
       kabid,
     });
   };
-    return (
+  return (
     <div className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
@@ -223,106 +223,107 @@ export default function App() {
             </button>
           )}
         </div>
-                {tab === "users" && profile.role === "kabid" ? (
+        {tab === "users" && profile.role === "kabid" ? (
           <AdminUsersPanel currentProfile={profile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
         ) : (
           <>
-      {profile.role === "kabid" && <RekapKabupatenBar laporanList={laporanList} kabid={profile} />}
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
-              <select
-                value={filterBulan}
-                onChange={(e) => setFilterBulan(Number(e.target.value))}
-                className="h-9 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold"
-              >
-                <option value={0}>Semua Bulan</option>
-                {NAMA_BULAN.map((b) => (
-                  <option key={b.value} value={b.value}>{b.label}</option>
-                ))}
-              </select>
+            {profile.role === "kabid" && <RekapKabupatenBar laporanList={laporanList} kabid={profile} />}
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+                <select
+                  value={filterBulan}
+                  onChange={(e) => setFilterBulan(Number(e.target.value))}
+                  className="h-9 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold"
+                >
+                  <option value={0}>Semua Bulan</option>
+                  {NAMA_BULAN.map((b) => (
+                    <option key={b.value} value={b.value}>{b.label}</option>
+                  ))}
+                </select>
 
-              <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                className="h-9 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold"
-              >
-                <option value="semua">Semua Status Verifikasi</option>
-                {Object.entries(STATUS_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>{v.label}</option>
-                ))}
-              </select>
-            </div>
-
-            {!filteredLaporan.length ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center text-xs text-slate-500">
-                Belum ada laporan bulanan pada filter ini.
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="h-9 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold"
+                >
+                  <option value="semua">Semua Status Verifikasi</option>
+                  {Object.entries(STATUS_LABELS).map(([k, v]) => (
+                    <option key={k} value={k}>{v.label}</option>
+                  ))}
+                </select>
               </div>
-            ) : (
-              <div className="space-y-3">
-                {filteredLaporan.map((lap) => {
-                  const jSchema = JENIS_LAPORAN_MAP[lap.jenis_laporan];
-                  const bln = NAMA_BULAN.find((b) => b.value === Number(lap.bulan))?.label || lap.bulan;
-                  const penyuluh = profiles.find((p) => p.id === lap.penyuluh_id);
-                  const st = STATUS_LABELS[lap.status] || STATUS_LABELS.draft;
 
-                  return (
-                    <div
-                      key={lap.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-shadow hover:shadow-sm"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-extrabold text-slate-900">
-                            {jSchema?.label || lap.jenis_laporan}
-                          </h3>
-                          <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${st.badge}`}>
-                            {st.label}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-600">
-                          Periode: <b>{bln} {lap.tahun}</b> · Kecamatan: <b>{lap.kecamatan}</b> · Penyuluh:{" "}
-                          <b>{penyuluh?.nama_lengkap || "-"}</b>
-                        </p>
-                        {lap.nomor_dokumen_skp && (
-                          <p className="font-mono text-[11px] font-bold text-emerald-700">
-                            No. SKP: {lap.nomor_dokumen_skp}
+              {!filteredLaporan.length ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center text-xs text-slate-500">
+                  Belum ada laporan bulanan pada filter ini.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredLaporan.map((lap) => {
+                    const jSchema = JENIS_LAPORAN_MAP[lap.jenis_laporan];
+                    const bln = NAMA_BULAN.find((b) => b.value === Number(lap.bulan))?.label || lap.bulan;
+                    const penyuluh = profiles.find((p) => p.id === lap.penyuluh_id);
+                    const st = STATUS_LABELS[lap.status] || STATUS_LABELS.draft;
+
+                    return (
+                      <div
+                        key={lap.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-shadow hover:shadow-sm"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-sm font-extrabold text-slate-900">
+                              {jSchema?.label || lap.jenis_laporan}
+                            </h3>
+                            <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${st.badge}`}>
+                              {st.label}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-600">
+                            Periode: <b>{bln} {lap.tahun}</b> · Kecamatan: <b>{lap.kecamatan}</b> · Penyuluh:{" "}
+                            <b>{penyuluh?.nama_lengkap || "-"}</b>
                           </p>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {lap.status === "disetujui_final" && (
-                          <button
-                            onClick={() => quickPrintSkp(lap)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-800"
-                          >
-                            <FileDown className="h-3.5 w-3.5" /> PDF SKP
-                          </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            setSelectedLaporan(lap);
-                            setModalOpen(true);
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-100"
-                        >
-                          {lap.status === "disetujui_final" ? (
-                            <>
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" /> Lihat Detail
-                            </>
-                          ) : (
-                            <>
-                              <Clock className="h-3.5 w-3.5 text-amber-600" /> Buka &amp; Proses
-                            </>
+                          {lap.nomor_dokumen_skp && (
+                            <p className="font-mono text-[11px] font-bold text-emerald-700">
+                              No. SKP: {lap.nomor_dokumen_skp}
+                            </p>
                           )}
-                        </button>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {lap.status === "disetujui_final" && (
+                            <button
+                              onClick={() => quickPrintSkp(lap)}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-800"
+                            >
+                              <FileDown className="h-3.5 w-3.5" /> PDF SKP
+                            </button>
+                          )}
+                          <button
+                            onClick={() => {
+                              setSelectedLaporan(lap);
+                              setModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-100"
+                          >
+                            {lap.status === "disetujui_final" ? (
+                              <>
+                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" /> Lihat Detail
+                              </>
+                            ) : (
+                              <>
+                                <Clock className="h-3.5 w-3.5 text-amber-600" /> Buka &amp; Proses
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </>
         )}
       </main>
 
