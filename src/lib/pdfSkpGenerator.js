@@ -10,6 +10,28 @@ const fmtNum = (val) => {
   return n.toLocaleString("id-ID");
 };
 
+const formatCellValue = (col, raw) => {
+  if (raw === "" || raw === undefined || raw === null) return "-";
+  if (col.type === "phone") {
+    const s = String(raw).trim();
+    return /^8\d{7,}$/.test(s) ? `0${s}` : s;
+  }
+  if (col.type === "number") {
+    const n = Number(raw);
+    if (Number.isNaN(n)) return String(raw);
+    const numStr = n.toLocaleString("id-ID");
+    if (col.format === "kg_bln") return `${numStr} kg/bln`;
+    if (col.format === "rp_kg_nospace") return `Rp ${numStr},-/kg`;
+    if (col.format === "rp_kg_space") return `Rp ${numStr},- /kg`;
+    return numStr;
+  }
+  return String(raw);
+};
+  const n = Number(val);
+  if (Number.isNaN(n)) return String(val ?? "");
+  return n.toLocaleString("id-ID");
+};
+
 async function urlToDataUrl(url) {
   if (!url) return null;
   try {
@@ -54,8 +76,7 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   const bodyRows = items.map((rowObj, idx) => {
     const r = { no: idx + 1 };
     schema.columns.forEach((c) => {
-      const raw = rowObj[c.key];
-      r[c.key] = c.type === "number" && raw !== "" && raw !== undefined ? fmtNum(raw) : String(raw ?? "-");
+      r[c.key] = formatCellValue(c, rowObj[c.key]);
     });
     return r;
   });
@@ -66,13 +87,13 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
       totalRow[c.key] = "TOTAL";
     } else if (c.sum) {
       const sumVal = items.reduce((acc, it) => acc + (Number(it[c.key]) || 0), 0);
-      totalRow[c.key] = fmtNum(sumVal);
+      totalRow[c.key] = formatCellValue(c, sumVal);
     } else {
       totalRow[c.key] = "";
     }
   });
   bodyRows.push(totalRow);
-
+  
   autoTable(doc, {
     startY: 40,
     columns: cols,
@@ -212,11 +233,10 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
   doc.text(`${schema.subjudulPdf} BULAN ${bulanNama} ${tahun}`, pageW / 2, 19.5, { align: "center" });
   doc.text("KABUPATEN PASAMAN", pageW / 2, 25, { align: "center" });
 
-  const bodyRows = mergedRows.map((rowObj, idx) => {
+ const bodyRows = mergedRows.map((rowObj, idx) => {
     const r = { no: idx + 1, _kecamatan: rowObj._kecamatan || "-" };
     schema.columns.forEach((c) => {
-      const raw = rowObj[c.key];
-      r[c.key] = c.type === "number" && raw !== "" && raw !== undefined ? fmtNum(raw) : String(raw ?? "-");
+      r[c.key] = formatCellValue(c, rowObj[c.key]);
     });
     return r;
   });
@@ -227,7 +247,7 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
       totalRow[c.key] = "TOTAL KABUPATEN";
     } else if (c.sum) {
       const sumVal = mergedRows.reduce((acc, it) => acc + (Number(it[c.key]) || 0), 0);
-      totalRow[c.key] = fmtNum(sumVal);
+      totalRow[c.key] = formatCellValue(c, sumVal);
     } else {
       totalRow[c.key] = "";
     }
