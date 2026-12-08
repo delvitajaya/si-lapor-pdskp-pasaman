@@ -321,7 +321,11 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                   </p>
                 </div>
                 <div>
-                  {p.ttd_url ? (
+                  {p.role === "penyuluh" ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 font-bold text-blue-800">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Akun Penyuluh Aktif
+                    </span>
+                  ) : p.ttd_url ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800">
                       <CheckCircle2 className="h-3.5 w-3.5" /> TTD Tersimpan
                     </span>
