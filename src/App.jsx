@@ -19,6 +19,7 @@ import LoginPage from "./pages/LoginPage";
 import SignaturePadModal from "./components/SignaturePadModal";
 import AdminUsersPanel from "./components/AdminUsersPanel";
 import LaporanFormModal from "./components/LaporanFormModal";
+import RekapKabupatenBar from "./components/RekapKabupatenBar";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -225,6 +226,8 @@ export default function App() {
                 {tab === "users" && profile.role === "kabid" ? (
           <AdminUsersPanel currentProfile={profile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
         ) : (
+          <>
+      {profile.role === "kabid" && <RekapKabupatenBar laporanList={laporanList} kabid={profile} />}
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
               <select
