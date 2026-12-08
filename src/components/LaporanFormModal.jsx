@@ -6,6 +6,17 @@ import { supabase } from "../lib/supabase";
 import { JENIS_LAPORAN_MAP, KECAMATAN_PASAMAN, NAMA_BULAN, STATUS_LABELS } from "../lib/formSchemas";
 import { generateSkpPdf } from "../lib/pdfSkpGenerator";
 
+const formatBadgeSatuan = (col, val) => {
+  if (val === "" || val === undefined || val === null) return "";
+  const n = Number(val);
+  if (Number.isNaN(n)) return "";
+  const s = n.toLocaleString("id-ID");
+  if (col.format === "kg_bln") return `${s} kg/bln`;
+  if (col.format === "rp_kg_nospace") return `Rp ${s},-/kg`;
+  if (col.format === "rp_kg_space") return `Rp ${s},- /kg`;
+  return "";
+};
+
 export default function LaporanFormModal({ open, onClose, profile, profiles, existingLaporan, onSaved, onOpenTtd }) {
   const [jenis, setJenis] = useState("pengolahan_ikan");
   const [bulan, setBulan] = useState(new Date().getMonth() + 1);
@@ -64,15 +75,30 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [{}]));
 
   const handleDownloadTemplate = () => {
-    const sampleRow = { NO: 1 };
-    schema.columns.forEach((col) => {
-      sampleRow[col.label] = col.type === "number" ? 0 : "";
+    const headerRow = ["NO", ...schema.columns.map((c) => c.label)];
+    const sampleRow = [
+      1,
+      ...schema.columns.map((col) => {
+        if (col.type === "phone") return "081200000000";
+        if (col.type === "number") return 0;
+        return "";
+      }),
+    ];
+    const ws = XLSX.utils.aoa_to_sheet([headerRow, sampleRow]);
+    // Paksa kolom telepon bertipe Teks (String) di Excel agar angka 0 di depan tidak hilang
+    schema.columns.forEach((col, idx) => {
+      if (col.type === "phone") {
+        const cellAddr = XLSX.utils.encode_cell({ r: 1, c: idx + 1 });
+        if (ws[cellAddr]) {
+          ws[cellAddr].t = "s";
+          ws[cellAddr].z = "@";
+        }
+      }
     });
-    const ws = XLSX.utils.json_to_sheet([sampleRow]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Template");
     XLSX.writeFile(wb, `TEMPLATE_${jenis.toUpperCase()}_PASAMAN.xlsx`);
-    toast.success("Template Excel resmi berhasil diunduh!");
+    toast.success("Template Excel resmi diunduh (kolom No. Telepon sudah berformat Teks)!");
   };
 
   const handleImportExcel = (e) => {
@@ -83,7 +109,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       try {
         const wb = XLSX.read(ev.target.result, { type: "binary" });
         const ws = wb.Sheets[wb.SheetNames.at(0)];
-        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false });
 
         const firstColWord = schema.columns[0].label.split(" ")[0].toLowerCase();
         let headerIdx = matrix.findIndex((r) =>
@@ -98,7 +124,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         });
 
         if (!dataRows.length) {
-          toast.error("Baris data tidak ditemukan. Gunakan 'Download Template Excel' agar format kolom sesuai.");
+          toast.error("Baris data tidak ditemukan. Gunakan 'Download Template Excel'.");
           e.target.value = "";
           return;
         }
@@ -113,8 +139,11 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               colPos = hasNoCol ? cIdx + 1 : cIdx;
             }
             let val = arrRow[colPos] ?? "";
-            if (col.type === "number") {
-              const cleaned = String(val).replace(/rp/gi, "").replace(/\./g, "").replace(/,/g, ".").replace(/[^\d.-]/g, "");
+            if (col.type === "phone") {
+              const digits = String(val).replace(/[^\d+]/g, "");
+              val = /^8\d{7,}$/.test(digits) ? `0${digits}` : digits || String(val).trim();
+            } else if (col.type === "number") {
+              const cleaned = String(val).replace(/rp/gi, "").replace(/kg\/bln/gi, "").replace(/\/kg/gi, "").replace(/\./g, "").replace(/,/g, ".").replace(/[^\d.-]/g, "");
               val = cleaned === "" ? "" : Number(cleaned) || 0;
             } else {
               val = String(val).trim();
@@ -127,7 +156,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         setRows(mapped);
         toast.success(`Berhasil mengimpor ${mapped.length} baris data!`);
       } catch {
-        toast.error("Gagal membaca file Excel. Pastikan format .xlsx standar.");
+        toast.error("Gagal membaca file Excel.");
       }
       e.target.value = "";
     };
@@ -392,7 +421,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 <tr>
                   <th className="w-10 border border-slate-300 px-2 py-2 text-center">No</th>
                   {schema.columns.map((c) => (
-                    <th key={c.key} className="min-w-[130px] border border-slate-300 px-2.5 py-2">
+                    <th key={c.key} className="min-w-[145px] border border-slate-300 px-2.5 py-2">
                       {c.label}
                     </th>
                   ))}
@@ -405,20 +434,33 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                     <td className="border border-slate-200 px-2 py-1.5 text-center font-mono font-bold text-slate-500">
                       {rIdx + 1}
                     </td>
-                    {schema.columns.map((c) => (
-                      <td key={c.key} className="border border-slate-200 p-1">
-                        {canPenyuluhEdit ? (
-                          <input
-                            type={c.type === "number" ? "number" : "text"}
-                            value={r[c.key] ?? ""}
-                            onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
-                            className="h-8 w-full rounded-lg border border-transparent px-2 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none"
-                          />
-                        ) : (
-                          <span className="block px-2 py-1 font-medium text-slate-800">{r[c.key] ?? "-"}</span>
-                        )}
-                      </td>
-                    ))}
+                    {schema.columns.map((c) => {
+                      const badge = formatBadgeSatuan(c, r[c.key]);
+                      return (
+                        <td key={c.key} className="border border-slate-200 p-1 align-top">
+                          {canPenyuluhEdit ? (
+                            <div>
+                              <input
+                                type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
+                                placeholder={c.type === "phone" ? "0812..." : ""}
+                                value={r[c.key] ?? ""}
+                                onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
+                                className="h-8 w-full rounded-lg border border-transparent px-2 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none"
+                              />
+                              {badge && (
+                                <span className="mt-0.5 block px-2 font-mono text-[10px] font-bold text-emerald-700">
+                                  {badge}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="block px-2 py-1 font-medium text-slate-800">
+                              {badge || (r[c.key] ?? "-")}
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
                     {canPenyuluhEdit && (
                       <td className="border border-slate-200 px-2 py-1 text-center">
                         <button
