@@ -1,10 +1,23 @@
-import { useState } from "react";
-import { UserPlus, Users, Loader2, CheckCircle2, MapPin } from "lucide-react";
+import { useEffect, useState } from "react";
+import { UserPlus, Users, Loader2, CheckCircle2, MapPin, UserCog, Save } from "lucide-react";
 import { toast } from "sonner";
 import { createProvisionClient, supabase } from "../lib/supabase";
 import { KECAMATAN_PASAMAN } from "../lib/formSchemas";
 
-export default function AdminUsersPanel({ profiles, onReload }) {
+export default function AdminUsersPanel({ currentProfile, profiles, onReload }) {
+  const [myNama, setMyNama] = useState(currentProfile?.nama_lengkap || "");
+  const [myNip, setMyNip] = useState(currentProfile?.nip || "");
+  const [myJabatan, setMyJabatan] = useState(currentProfile?.jabatan || "Kabid PDSKP");
+  const [updatingSelf, setUpdatingSelf] = useState(false);
+
+  useEffect(() => {
+    if (currentProfile) {
+      setMyNama(currentProfile.nama_lengkap || "");
+      setMyNip(currentProfile.nip || "");
+      setMyJabatan(currentProfile.jabatan || "Kabid PDSKP");
+    }
+  }, [currentProfile]);
+
   const [nama, setNama] = useState("");
   const [nip, setNip] = useState("");
   const [jabatan, setJabatan] = useState("Penyuluh Perikanan");
@@ -17,6 +30,31 @@ export default function AdminUsersPanel({ profiles, onReload }) {
 
   const koordinators = profiles.filter((p) => p.role === "koordinator");
 
+  const handleUpdateSelf = async (e) => {
+    e.preventDefault();
+    if (!myNama.trim()) {
+      toast.error("Nama lengkap pejabat wajib diisi");
+      return;
+    }
+    setUpdatingSelf(true);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          nama_lengkap: myNama.trim(),
+          nip: myNip.trim(),
+          jabatan: myJabatan.trim() || "Kabid PDSKP",
+        })
+        .eq("id", currentProfile.id);
+      if (error) throw error;
+      toast.success("Profil & Jabatan Pejabat Penandatangan SKP berhasil diperbarui!");
+      onReload();
+    } catch (err) {
+      toast.error("Gagal memperbarui profil: " + err.message);
+    } finally {
+      setUpdatingSelf(false);
+    }
+  };
   const toggleKecamatan = (kec) => {
     setKecamatan((prev) => (prev.includes(kec) ? prev.filter((x) => x !== kec) : [...prev, kec]));
   };
@@ -64,6 +102,64 @@ export default function AdminUsersPanel({ profiles, onReload }) {
 
   return (
     <div className="space-y-6">
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-xs">
+        <div className="flex items-center gap-2 border-b border-emerald-200/80 pb-3">
+          <UserCog className="h-5 w-5 text-emerald-700" />
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900">
+              Profil Pejabat Penandatangan SKP (Kepala Bidang / Plt.)
+            </h2>
+            <p className="text-xs text-slate-600">
+              Ubah data di bawah ini sewaktu-waktu jika terjadi pergantian Kepala Bidang (otomatis tercetak di kop TTD PDF SKP).
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleUpdateSelf} className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div>
+            <label className="text-xs font-bold text-slate-700">Nama Lengkap &amp; Gelar</label>
+            <input
+              required
+              placeholder="Contoh: SAHLAN SIREGAR, S.Pi"
+              value={myNama}
+              onChange={(e) => setMyNama(e.target.value)}
+              className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-700">NIP Pejabat</label>
+            <input
+              placeholder="198404042010011018"
+              value={myNip}
+              onChange={(e) => setMyNip(e.target.value)}
+              className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-700">Jabatan di Kop TTD SKP</label>
+            <input
+              required
+              placeholder="Kabid PDSKP / Plt. Kabid PDSKP"
+              value={myJabatan}
+              onChange={(e) => setMyJabatan(e.target.value)}
+              className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
+            />
+          </div>
+
+          <div className="sm:col-span-3">
+            <button
+              type="submit"
+              disabled={updatingSelf}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50"
+            >
+              {updatingSelf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              {updatingSelf ? "Menyimpan Profil..." : "Simpan Perubahan Profil Kabid"}
+            </button>
+          </div>
+        </form>
+      </div>
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex items-center gap-2 border-b pb-3">
           <UserPlus className="h-5 w-5 text-emerald-700" />
@@ -199,7 +295,6 @@ export default function AdminUsersPanel({ profiles, onReload }) {
           </div>
         </form>
       </div>
-
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex items-center gap-2 border-b pb-3">
           <Users className="h-5 w-5 text-blue-700" />
