@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as XLSX from "xlsx";
-import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, PenTool } from "lucide-react";
+import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, PenTool, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "../lib/supabase";
 import { JENIS_LAPORAN_MAP, KECAMATAN_PASAMAN, NAMA_BULAN, STATUS_LABELS } from "../lib/formSchemas";
@@ -56,12 +56,24 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   }, [open, existingLaporan, profile]);
 
   if (!open) return null;
-    const updateCell = (rIdx, key, val) => {
+  const updateCell = (rIdx, key, val) => {
     setRows((prev) => prev.map((r, i) => (i === rIdx ? { ...r, [key]: val } : r)));
   };
 
   const addRow = () => setRows((prev) => [...prev, {}]);
   const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [{}]));
+
+  const handleDownloadTemplate = () => {
+    const sampleRow = { NO: 1 };
+    schema.columns.forEach((col) => {
+      sampleRow[col.label] = col.type === "number" ? 0 : "";
+    });
+    const ws = XLSX.utils.json_to_sheet([sampleRow]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Template");
+    XLSX.writeFile(wb, `TEMPLATE_${jenis.toUpperCase()}_PASAMAN.xlsx`);
+    toast.success("Template Excel resmi berhasil diunduh!");
+  };
 
   const handleImportExcel = (e) => {
     const file = e.target.files?.item(0);
@@ -71,36 +83,57 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       try {
         const wb = XLSX.read(ev.target.result, { type: "binary" });
         const ws = wb.Sheets[wb.SheetNames.at(0)];
-        const rawJson = XLSX.utils.sheet_to_json(ws, { defval: "" });
-        if (!rawJson.length) {
-          toast.error("File Excel kosong atau format header tidak terbaca.");
+        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+
+        const firstColWord = schema.columns[0].label.split(" ")[0].toLowerCase();
+        let headerIdx = matrix.findIndex((r) =>
+          Array.isArray(r) && r.some((cell) => String(cell).toLowerCase().includes(firstColWord))
+        );
+        if (headerIdx === -1) headerIdx = 0;
+
+        const headers = (matrix[headerIdx] || []).map((h) => String(h).trim());
+        const dataRows = matrix.slice(headerIdx + 1).filter((r) => {
+          if (!Array.isArray(r) || !r.some((v) => String(v).trim() !== "")) return false;
+          return !r.join(" ").toLowerCase().includes("total");
+        });
+
+        if (!dataRows.length) {
+          toast.error("Baris data tidak ditemukan. Gunakan 'Download Template Excel' agar format kolom sesuai.");
+          e.target.value = "";
           return;
         }
-        const mapped = rawJson.map((excelRow) => {
+
+        const mapped = dataRows.map((arrRow) => {
           const obj = {};
-          const keys = Object.keys(excelRow);
           schema.columns.forEach((col, cIdx) => {
-            const matchKey =
-              keys.find((k) => k.toLowerCase().includes(col.label.split("(").at(0).trim().toLowerCase().slice(0, 8))) ||
-              keys.at(cIdx + 1) ||
-              keys.at(cIdx);
-            let val = matchKey ? excelRow[matchKey] : "";
-            if (col.type === "number" && typeof val === "string") {
-              val = Number(val.replace(/[^\d.-]/g, "")) || 0;
+            const cleanTarget = col.label.split("(")[0].trim().toLowerCase().slice(0, 8);
+            let colPos = headers.findIndex((h) => h.toLowerCase().includes(cleanTarget));
+            if (colPos === -1) {
+              const hasNoCol = headers[0]?.toLowerCase() === "no";
+              colPos = hasNoCol ? cIdx + 1 : cIdx;
+            }
+            let val = arrRow[colPos] ?? "";
+            if (col.type === "number") {
+              const cleaned = String(val).replace(/rp/gi, "").replace(/\./g, "").replace(/,/g, ".").replace(/[^\d.-]/g, "");
+              val = cleaned === "" ? "" : Number(cleaned) || 0;
+            } else {
+              val = String(val).trim();
             }
             obj[col.key] = val;
           });
           return obj;
         });
+
         setRows(mapped);
-        toast.success(`Berhasil mengimpor ${mapped.length} baris dari Excel!`);
+        toast.success(`Berhasil mengimpor ${mapped.length} baris data!`);
       } catch {
-        toast.error("Gagal membaca file Excel.");
+        toast.error("Gagal membaca file Excel. Pastikan format .xlsx standar.");
       }
+      e.target.value = "";
     };
     reader.readAsBinaryString(file);
   };
-    const saveLaporan = async (nextStatus) => {
+  const saveLaporan = async (nextStatus) => {
     const validRows = rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
     if (!validRows.length) {
       toast.error("Isi minimal 1 baris data sebelum menyimpan.");
@@ -338,6 +371,13 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 >
                   <Plus className="h-3.5 w-3.5" /> Tambah Baris Data
                 </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadTemplate}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3.5 py-2 text-xs font-extrabold text-blue-800 hover:bg-blue-100"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" /> Download Template Excel
+                </button>
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100">
                   <Upload className="h-3.5 w-3.5" /> Import dari Excel (.xlsx)
                   <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportExcel} className="hidden" />
@@ -346,7 +386,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               <p className="text-xs text-slate-500">Total: <b>{rows.length}</b> baris data</p>
             </div>
           )}
-                    <div className="overflow-x-auto rounded-2xl border border-slate-200">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200">
             <table className="w-full border-collapse text-left text-xs">
               <thead className="bg-slate-100 text-[11px] font-extrabold uppercase text-slate-700">
                 <tr>
