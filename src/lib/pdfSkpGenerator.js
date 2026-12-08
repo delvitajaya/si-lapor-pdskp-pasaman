@@ -101,7 +101,6 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
       }
     },
   });
-
   let finalY = (doc.lastAutoTable?.finalY || 140) + 10;
   if (finalY > 165) {
     doc.addPage();
@@ -128,9 +127,10 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   doc.setFont("helvetica", "normal");
   doc.text(`NIP. ${koordinator?.nip || "-"}`, leftX, finalY + 30.5);
 
+  const jabatanTerpilih = kabid?.jabatan || "Kabid PDS";
   const rightX = pageW - 95;
   doc.text(`Lubuk Sikaping, ${tglSah}`, rightX, finalY);
-  doc.text(kabid?.jabatan || "Kabid PDSKP", rightX, finalY + 4.5);
+  doc.text(jabatanTerpilih, rightX, finalY + 4.5);
 
   const ttdKabidImg = await urlToDataUrl(laporan.ttd_kabid_url || kabid?.ttd_url);
   if (ttdKabidImg) {
@@ -143,7 +143,7 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   doc.text(`NIP. ${kabid?.nip || "198404042010011018"}`, rightX, finalY + 30.5);
 
   if (laporan.status === "disetujui_final") {
-    const qrPayload = `SAH SKP DINAS PERIKANAN PASAMAN | No: ${laporan.nomor_dokumen_skp || laporan.id} | Penyuluh: ${penyuluh?.nama_lengkap} | Kabid: ${kabid?.nama_lengkap || "SAHLAN SIREGAR, S.Pi"}`;
+    const qrPayload = `SAH SKP DINAS PERIKANAN PASAMAN | No: ${laporan.nomor_dokumen_skp || laporan.id} | Penyuluh: ${penyuluh?.nama_lengkap} | ${jabatanTerpilih}: ${kabid?.nama_lengkap || "SAHLAN SIREGAR, S.Pi"}`;
     const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 120, margin: 1 });
     doc.addImage(qrDataUrl, "PNG", pageW / 2 - 11, finalY + 3, 22, 22);
     doc.setFontSize(6.5);
