@@ -223,7 +223,7 @@ export default function App() {
           )}
         </div>
                 {tab === "users" && profile.role === "kabid" ? (
-          <AdminUsersPanel profiles={profiles} onReload={() => loadAllData(session.user.id)} />
+          <AdminUsersPanel currentProfile={profile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
