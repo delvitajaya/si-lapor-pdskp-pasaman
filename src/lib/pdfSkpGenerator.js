@@ -27,10 +27,6 @@ const formatCellValue = (col, raw) => {
   }
   return String(raw);
 };
-  const n = Number(val);
-  if (Number.isNaN(n)) return String(val ?? "");
-  return n.toLocaleString("id-ID");
-};
 
 async function urlToDataUrl(url) {
   if (!url) return null;
@@ -46,7 +42,6 @@ async function urlToDataUrl(url) {
     return null;
   }
 }
-
 export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, kabid }) {
   const schema = JENIS_LAPORAN_MAP[laporan.jenis_laporan];
   if (!schema) throw new Error("Jenis laporan tidak dikenali");
@@ -93,7 +88,7 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
     }
   });
   bodyRows.push(totalRow);
-  
+
   autoTable(doc, {
     startY: 40,
     columns: cols,
@@ -175,7 +170,6 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   const fileName = `SKP_${laporan.jenis_laporan}_${laporan.kecamatan}_${bulanNama}_${laporan.tahun}.pdf`;
   doc.save(fileName);
 }
-
 export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, laporanList, allItemsMap, kabid, format = "pdf" }) {
   const schema = JENIS_LAPORAN_MAP[jenisLaporan];
   if (!schema) throw new Error("Jenis laporan tidak dikenali");
@@ -183,7 +177,6 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
   const bulanObj = NAMA_BULAN.find((b) => b.value === Number(bulan));
   const bulanNama = bulanObj ? bulanObj.label : String(bulan);
 
-  // Gabungkan semua baris dari tiap laporan kecamatan
   const mergedRows = [];
   laporanList.forEach((lap) => {
     const rows = allItemsMap[lap.id] || [];
@@ -199,7 +192,6 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
     throw new Error("Belum ada baris data laporan pada jenis & periode yang dipilih.");
   }
 
-  // Susun kolom dengan menyisipkan KECAMATAN di tengah/awal
   const colsWithKec = [
     { header: "NO", dataKey: "no" },
     ...schema.columns.slice(0, 3).map((c) => ({ header: c.label.toUpperCase(), dataKey: c.key })),
@@ -207,7 +199,6 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
     ...schema.columns.slice(3).map((c) => ({ header: c.label.toUpperCase(), dataKey: c.key })),
   ];
 
-  // Jika format Excel (.xlsx)
   if (format === "excel") {
     const excelData = mergedRows.map((rowObj, idx) => {
       const obj = { NO: idx + 1 };
@@ -223,7 +214,6 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
     return;
   }
 
-  // Format PDF Resmi Rekap Kabupaten Pasaman
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
 
@@ -233,7 +223,7 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
   doc.text(`${schema.subjudulPdf} BULAN ${bulanNama} ${tahun}`, pageW / 2, 19.5, { align: "center" });
   doc.text("KABUPATEN PASAMAN", pageW / 2, 25, { align: "center" });
 
- const bodyRows = mergedRows.map((rowObj, idx) => {
+  const bodyRows = mergedRows.map((rowObj, idx) => {
     const r = { no: idx + 1, _kecamatan: rowObj._kecamatan || "-" };
     schema.columns.forEach((c) => {
       r[c.key] = formatCellValue(c, rowObj[c.key]);
@@ -283,7 +273,6 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
       }
     },
   });
-
   let finalY = (doc.lastAutoTable?.finalY || 140) + 10;
   if (finalY > 165) {
     doc.addPage();
