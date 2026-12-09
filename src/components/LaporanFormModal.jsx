@@ -67,7 +67,13 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         .eq("laporan_id", existingLaporan.id)
         .order("urutan", { ascending: true })
         .then(({ data }) => {
-          setRows(data && data.length ? data.map((d) => d.data_json) : [{}]);
+          const loaded = data && data.length ? data.map((d) => d.data_json) : [{}];
+          const sc = JENIS_LAPORAN_MAP[existingLaporan.jenis_laporan];
+          if (sc?.fixedJenisIkan) {
+            setRows(sc.fixedJenisIkan.map((ikan, i) => ({ ...(loaded[i] || {}), jenis_ikan: ikan })));
+          } else {
+            setRows(loaded);
+          }
         });
     } else {
       setJenis("pengolahan_ikan");
@@ -117,7 +123,11 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   if (!open) return null;
 
   const similarityPct = (() => {
-    const cleanCur = rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
+    const cleanCur = rows.filter((r) =>
+      schema.columns
+        .filter((c) => c.type !== "computed_sum" && !c.fixed)
+        .some((c) => String(r[c.key] ?? "").trim() !== "")
+    );
     if (!cleanCur.length || !prevRows.length) return 0;
     const prevSet = new Set(
       prevRows.map((pr) =>
@@ -179,15 +189,20 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     const blnLabel = NAMA_BULAN.find((b) => b.value === Number(bulan))?.label || bulan;
     const editableCols = schema.columns.filter((c) => c.type !== "computed_sum");
     const headerRow = ["NO", ...editableCols.map((c) => c.label)];
-    const sampleRow = [
-      1,
-      ...editableCols.map((col) => {
-        if (col.type === "phone") return "081200000000";
-        if (col.type === "number") return 0;
-        if (col.type === "select") return col.options?.[0] || "";
-        return "";
-      }),
-    ];
+
+    const templateBodyRows = schema.fixedJenisIkan
+      ? schema.fixedJenisIkan.map((ikan, idx) => [idx + 1, ikan, "", "", "", "", ""])
+      : [
+          [
+            1,
+            ...editableCols.map((col) => {
+              if (col.type === "phone") return "081200000000";
+              if (col.type === "number") return 0;
+              if (col.type === "select") return col.options?.[0] || "";
+              return "";
+            }),
+          ],
+        ];
 
     const ws = XLSX.utils.aoa_to_sheet([
       [`TEMPLATE RESMI BIDANG PDSPKP KABUPATEN PASAMAN — ${schema.label.toUpperCase()}`],
@@ -195,7 +210,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       ["(JANGAN MENGUBAH KODE TIKET DI ATAS — SILAKAN ISI DATA MULAI BARIS KE-6 DI BAWAH INI)"],
       [],
       headerRow,
-      sampleRow,
+      ...templateBodyRows,
     ]);
 
     editableCols.forEach((col, idx) => {
@@ -263,10 +278,14 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           return;
         }
 
-        const mapped = dataRows.map((arrRow) => {
+        const mapped = dataRows.map((arrRow, rIdx) => {
           const obj = {};
           schema.columns.forEach((col) => {
             if (col.type === "computed_sum") return;
+            if (col.fixed && schema.fixedJenisIkan) {
+              obj[col.key] = schema.fixedJenisIkan[rIdx] ?? String(arrRow[1] ?? "").trim();
+              return;
+            }
             const targetFull = col.label.trim().toLowerCase();
             const colPos = headers.findIndex((h) => h.toLowerCase() === targetFull);
             let val = colPos !== -1 ? (arrRow[colPos] ?? "") : "";
@@ -309,8 +328,12 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           return obj;
         });
 
-        setRows(mapped);
-        toast.success(`Tiket Template Valid! Berhasil mengimpor ${mapped.length} baris data.`);
+        const finalMapped = schema.fixedJenisIkan
+          ? schema.fixedJenisIkan.map((ikan, idx) => ({ ...(mapped[idx] || {}), jenis_ikan: ikan }))
+          : mapped;
+
+        setRows(finalMapped);
+        toast.success(`Tiket Template Valid! Berhasil mengimpor ${finalMapped.length} baris data.`);
       } catch (err) {
         toast.error("Gagal membaca file Excel: " + (err?.message || "Gunakan Template Excel resmi bulan ini."));
       }
@@ -320,7 +343,10 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   };
 
   const saveLaporan = async (nextStatus) => {
-    const validRows = rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
+    const validRows = schema.fixedJenisIkan
+      ? rows.map((r, i) => ({ ...r, jenis_ikan: schema.fixedJenisIkan[i] }))
+      : rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
+
     if (!validRows.length) {
       toast.error("Isi minimal 1 baris data sebelum menyimpan.");
       return;
@@ -525,8 +551,14 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 disabled={!canPenyuluhEdit || isEdit}
                 value={jenis}
                 onChange={(e) => {
-                  setJenis(e.target.value);
-                  setRows([{}]);
+                  const nextKode = e.target.value;
+                  const nextSchema = JENIS_LAPORAN_MAP[nextKode];
+                  setJenis(nextKode);
+                  if (nextSchema?.fixedJenisIkan) {
+                    setRows(nextSchema.fixedJenisIkan.map((ikan) => ({ jenis_ikan: ikan })));
+                  } else {
+                    setRows([{}]);
+                  }
                 }}
                 className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold"
               >
@@ -580,14 +612,16 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           <div className="flex flex-wrap items-center justify-between gap-2">
             {canPenyuluhEdit ? (
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={addRow}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Tambah Baris
-                </button>
-                {prevRows.length > 0 && (
+                {!schema.fixedJenisIkan && (
+                  <button
+                    type="button"
+                    onClick={addRow}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Tambah Baris
+                  </button>
+                )}
+                {!schema.fixedJenisIkan && prevRows.length > 0 && (
                   <button
                     type="button"
                     onClick={handleCopyMasterOnly}
@@ -644,7 +678,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                       {c.label}
                     </th>
                   ))}
-                  {canPenyuluhEdit && (
+                  {canPenyuluhEdit && !schema.fixedJenisIkan && (
                     <th className="w-10 border border-slate-300 bg-slate-100 px-2 py-2 text-center">Hapus</th>
                   )}
                 </tr>
@@ -664,7 +698,11 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                       const badge = formatBadgeSatuan(c, rawVal);
                       return (
                         <td key={c.key} className="border border-slate-200 p-1 align-top">
-                          {c.type === "computed_sum" ? (
+                          {c.fixed ? (
+                            <span className="block rounded-lg bg-slate-50 px-2.5 py-1.5 font-extrabold text-slate-900">
+                              {String(rawVal || "-")}
+                            </span>
+                          ) : c.type === "computed_sum" ? (
                             <span className="block rounded-lg bg-slate-100 px-2 py-1.5 text-right font-mono text-xs font-extrabold text-slate-900">
                               {computedNum === 0 ? "-" : computedNum.toLocaleString("id-ID")}
                             </span>
@@ -704,7 +742,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                         </td>
                       );
                     })}
-                    {canPenyuluhEdit && (
+                    {canPenyuluhEdit && !schema.fixedJenisIkan && (
                       <td className="border border-slate-200 px-2 py-1 text-center">
                         <button
                           type="button"
@@ -720,7 +758,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               </tbody>
             </table>
           </div>
-
           {canPenyuluhEdit && (
             <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-950">
               <input
