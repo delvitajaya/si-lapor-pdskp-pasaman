@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as XLSX from "xlsx";
-import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, PenTool, FileSpreadsheet } from "lucide-react";
+import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, PenTool, FileSpreadsheet, CopyCheck, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "../lib/supabase";
 import { JENIS_LAPORAN_MAP, KECAMATAN_PASAMAN, NAMA_BULAN, STATUS_LABELS } from "../lib/formSchemas";
@@ -23,6 +23,9 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const [tahun, setTahun] = useState(new Date().getFullYear());
   const [kecamatan, setKecamatan] = useState(profile?.kecamatan_binaan?.at(0) || KECAMATAN_PASAMAN.at(0));
   const [rows, setRows] = useState([{}]);
+  const [prevRows, setPrevRows] = useState([]);
+  const [prevPeriodLabel, setPrevPeriodLabel] = useState("");
+  const [faktaChecked, setFaktaChecked] = useState(false);
   const [catatanRevisi, setCatatanRevisi] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -42,6 +45,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   useEffect(() => {
     if (!open) return;
+    setFaktaChecked(false);
     if (existingLaporan) {
       setJenis(existingLaporan.jenis_laporan);
       setBulan(existingLaporan.bulan);
@@ -66,7 +70,86 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     }
   }, [open, existingLaporan, profile]);
 
+  useEffect(() => {
+    if (!open) return;
+    let query = supabase
+      .from("laporan_bulanan")
+      .select("id, bulan, tahun")
+      .eq("jenis_laporan", jenis)
+      .eq("kecamatan", kecamatan)
+      .order("tahun", { ascending: false })
+      .order("bulan", { ascending: false })
+      .limit(3);
+
+    if (existingLaporan?.id) {
+      query = query.neq("id", existingLaporan.id);
+    }
+
+    query.then(async ({ data: laps }) => {
+      const targetLap = (laps || []).find(
+        (l) => l.tahun < Number(tahun) || (l.tahun === Number(tahun) && l.bulan < Number(bulan))
+      );
+      if (!targetLap) {
+        setPrevRows([]);
+        setPrevPeriodLabel("");
+        return;
+      }
+      const blnName = NAMA_BULAN.find((b) => b.value === Number(targetLap.bulan))?.label || targetLap.bulan;
+      setPrevPeriodLabel(`${blnName} ${targetLap.tahun}`);
+      const { data: items } = await supabase
+        .from("laporan_items")
+        .select("data_json")
+        .eq("laporan_id", targetLap.id)
+        .order("urutan", { ascending: true });
+      setPrevRows((items || []).map((x) => x.data_json));
+    });
+  }, [open, jenis, kecamatan, bulan, tahun, existingLaporan]);
+
   if (!open) return null;
+
+  const similarityPct = (() => {
+    const cleanCur = rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
+    if (!cleanCur.length || !prevRows.length) return 0;
+    const prevSet = new Set(
+      prevRows.map((pr) =>
+        schema.columns.map((c) => String(pr[c.key] ?? "").trim().toLowerCase()).join("|")
+      )
+    );
+    let exactMatch = 0;
+    cleanCur.forEach((cr) => {
+      const sig = schema.columns.map((c) => String(cr[c.key] ?? "").trim().toLowerCase()).join("|");
+      if (prevSet.has(sig)) exactMatch += 1;
+    });
+    return Math.round((exactMatch / cleanCur.length) * 100);
+  })();
+
+  const handleCopyMasterOnly = () => {
+    if (!prevRows.length) {
+      toast.error("Belum ditemukan data laporan bulan sebelumnya.");
+      return;
+    }
+    const masterOnly = prevRows.map((pr) => {
+      const obj = {};
+      schema.columns.forEach((col) => {
+        obj[col.key] = col.type === "number" ? "" : (pr[col.key] ?? "");
+      });
+      return obj;
+    });
+    setRows(masterOnly);
+    toast.success(`Berhasil menyalin ${masterOnly.length} identitas kelompok/UPI dari ${prevPeriodLabel}. Silakan isi angka realisasi bulan ini!`);
+  };
+
+  const buildTemplateToken = () => {
+    const cleanKec = String(kecamatan || "").replace(/\s+/g, "").toUpperCase();
+    const rawSig = `${jenis}|${bulan}|${tahun}|${cleanKec}`;
+    let hash = 0;
+    for (let i = 0; i < rawSig.length; i += 1) {
+      hash = (hash * 31 + rawSig.charCodeAt(i)) % 1048576;
+    }
+    const hexCode = hash.toString(16).toUpperCase().padStart(5, "0");
+    return `PDSPKP-${tahun}-${String(bulan).padStart(2, "0")}-${cleanKec}-${hexCode}`;
+  };
+
   const updateCell = (rIdx, key, val) => {
     setRows((prev) => prev.map((r, i) => (i === rIdx ? { ...r, [key]: val } : r)));
   };
@@ -75,6 +158,8 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [{}]));
 
   const handleDownloadTemplate = () => {
+    const token = buildTemplateToken();
+    const blnLabel = NAMA_BULAN.find((b) => b.value === Number(bulan))?.label || bulan;
     const headerRow = ["NO", ...schema.columns.map((c) => c.label)];
     const sampleRow = [
       1,
@@ -84,21 +169,37 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         return "";
       }),
     ];
-    const ws = XLSX.utils.aoa_to_sheet([headerRow, sampleRow]);
-    // Paksa kolom telepon bertipe Teks (String) di Excel agar angka 0 di depan tidak hilang
+
+    const ws = XLSX.utils.aoa_to_sheet([
+      [`TEMPLATE RESMI BIDANG PDSPKP KABUPATEN PASAMAN — ${schema.label.toUpperCase()}`],
+      [`PERIODE: ${blnLabel} ${tahun} | KECAMATAN: ${kecamatan} | KODE TIKET: ${token}`],
+      ["(JANGAN MENGUBAH KODE TIKET DI ATAS — FILE HANYA BERLAKU UNTUK BULAN & KECAMATAN INI)"],
+      [],
+      headerRow,
+      sampleRow,
+    ]);
+
     schema.columns.forEach((col, idx) => {
       if (col.type === "phone") {
-        const cellAddr = XLSX.utils.encode_cell({ r: 1, c: idx + 1 });
+        const cellAddr = XLSX.utils.encode_cell({ r: 5, c: idx + 1 });
         if (ws[cellAddr]) {
           ws[cellAddr].t = "s";
           ws[cellAddr].z = "@";
         }
       }
     });
+
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Template");
-    XLSX.writeFile(wb, `TEMPLATE_${jenis.toUpperCase()}_PASAMAN.xlsx`);
-    toast.success("Template Excel resmi diunduh (kolom No. Telepon sudah berformat Teks)!");
+    XLSX.utils.book_append_sheet(wb, ws, "Data_Laporan");
+
+    const secretWs = XLSX.utils.aoa_to_sheet([["TOKEN", token], ["PERIODE", `${bulan}-${tahun}`], ["KEC", kecamatan]]);
+    XLSX.utils.book_append_sheet(wb, secretWs, "_PDSPKP_LOCK");
+    wb.Workbook = {
+      Sheets: [{ name: "Data_Laporan", Hidden: 0 }, { name: "_PDSPKP_LOCK", Hidden: 2 }],
+    };
+
+    XLSX.writeFile(wb, `TEMPLATE_${jenis.toUpperCase()}_${kecamatan}_${blnLabel}_${tahun}_${token.slice(-5)}.xlsx`);
+    toast.success(`Template unik periode ${blnLabel} ${tahun} (${token}) berhasil diunduh!`);
   };
 
   const handleImportExcel = (e) => {
@@ -108,14 +209,27 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     reader.onload = (ev) => {
       try {
         const wb = XLSX.read(ev.target.result, { type: "binary" });
+        const expectedToken = buildTemplateToken();
+
+        const lockSheet = wb.Sheets["_PDSPKP_LOCK"];
+        const lockMatrix = lockSheet ? XLSX.utils.sheet_to_json(lockSheet, { header: 1 }) : [];
+        const hiddenToken = lockMatrix?.[0]?.[1] || "";
+
         const ws = wb.Sheets[wb.SheetNames.at(0)];
         const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false });
+        const topText = matrix.slice(0, 4).flat().join(" ");
+
+        if (hiddenToken !== expectedToken || !topText.includes(expectedToken)) {
+          toast.error("DITOLAK! File Excel ini bukan template resmi untuk periode/kecamatan ini. Silakan unduh 'Template Excel' bulan ini!");
+          e.target.value = "";
+          return;
+        }
 
         const firstColWord = schema.columns[0].label.split(" ")[0].toLowerCase();
         let headerIdx = matrix.findIndex((r) =>
           Array.isArray(r) && r.some((cell) => String(cell).toLowerCase().includes(firstColWord))
         );
-        if (headerIdx === -1) headerIdx = 0;
+        if (headerIdx === -1) headerIdx = 4;
 
         const headers = (matrix[headerIdx] || []).map((h) => String(h).trim());
         const dataRows = matrix.slice(headerIdx + 1).filter((r) => {
@@ -124,7 +238,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         });
 
         if (!dataRows.length) {
-          toast.error("Baris data tidak ditemukan. Gunakan 'Download Template Excel'.");
+          toast.error("Baris data masih kosong pada template.");
           e.target.value = "";
           return;
         }
@@ -154,23 +268,30 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         });
 
         setRows(mapped);
-        toast.success(`Berhasil mengimpor ${mapped.length} baris data!`);
+        toast.success(`Tiket Template Valid! Berhasil mengimpor ${mapped.length} baris data.`);
       } catch {
-        toast.error("Gagal membaca file Excel.");
+        toast.error("Gagal membaca file Excel. Gunakan Template Excel resmi bulan ini.");
       }
       e.target.value = "";
     };
     reader.readAsBinaryString(file);
   };
+
   const saveLaporan = async (nextStatus) => {
     const validRows = rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
     if (!validRows.length) {
       toast.error("Isi minimal 1 baris data sebelum menyimpan.");
       return;
     }
-    if (nextStatus === "menunggu_koordinator" && !profile.koordinator_id) {
-      toast.error("Akun Anda belum dihubungkan ke Koordinator Penyuluh oleh Admin Bidang.");
-      return;
+    if (nextStatus === "menunggu_koordinator") {
+      if (!profile.koordinator_id) {
+        toast.error("Akun Anda belum dihubungkan ke Koordinator Penyuluh oleh Admin Bidang.");
+        return;
+      }
+      if (!faktaChecked) {
+        toast.error("Centang pernyataan kebenaran data lapangan terlebih dahulu sebelum mengajukan!");
+        return;
+      }
     }
 
     setLoading(true);
@@ -219,6 +340,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       setLoading(false);
     }
   };
+
   const handleVerifikasi = async (actionType) => {
     setLoading(true);
     try {
@@ -262,7 +384,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           onOpenTtd();
           return;
         }
-        const nomorSkp = `SKP-PDSKP/${existingLaporan.tahun}/${String(existingLaporan.bulan).padStart(2, "0")}/${existingLaporan.id.slice(0, 6).toUpperCase()}`;
+        const nomorSkp = `SKP-PDSPKP/${existingLaporan.tahun}/${String(existingLaporan.bulan).padStart(2, "0")}/${existingLaporan.id.slice(0, 6).toUpperCase()}`;
         const { error } = await supabase
           .from("laporan_bulanan")
           .update({
@@ -306,6 +428,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   };
 
   const stInfo = STATUS_LABELS[status] || STATUS_LABELS.draft;
+
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-xs">
       <div className="flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
@@ -331,6 +454,26 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          {similarityPct >= 70 && (
+            <div className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-xs ${
+              similarityPct === 100
+                ? "border-rose-300 bg-rose-50 text-rose-900"
+                : "border-amber-300 bg-amber-50 text-amber-950"
+            }`}>
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <div>
+                <p className="font-extrabold">
+                  {similarityPct === 100
+                    ? `PERINGATAN ANTI-COPAS: Data 100% IDENTIK dengan laporan periode ${prevPeriodLabel}!`
+                    : `Perhatian: ${similarityPct}% baris data sama persis dengan laporan periode ${prevPeriodLabel}.`}
+                </p>
+                <p className="mt-0.5 text-[11px]">
+                  Pastikan angka produksi, bahan baku, dan harga telah diperbarui sesuai kondisi realisasi bulan ini.
+                </p>
+              </div>
+            </div>
+          )}
+
           <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-4">
             <div className="sm:col-span-2">
               <label className="text-[11px] font-bold uppercase text-slate-500">Jenis Laporan Bulanan</label>
@@ -396,25 +539,35 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 <button
                   type="button"
                   onClick={addRow}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Tambah Baris Data
+                  <Plus className="h-3.5 w-3.5" /> Tambah Baris
                 </button>
+                {prevRows.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleCopyMasterOnly}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
+                  >
+                    <CopyCheck className="h-3.5 w-3.5" /> Salin Daftar Kelompok ({prevPeriodLabel}) • Angka Kosong
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleDownloadTemplate}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3.5 py-2 text-xs font-extrabold text-blue-800 hover:bg-blue-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-800 hover:bg-blue-100"
                 >
-                  <FileSpreadsheet className="h-3.5 w-3.5" /> Download Template Excel
+                  <FileSpreadsheet className="h-3.5 w-3.5" /> Template Excel
                 </button>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100">
-                  <Upload className="h-3.5 w-3.5" /> Import dari Excel (.xlsx)
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100">
+                  <Upload className="h-3.5 w-3.5" /> Import Excel (.xlsx)
                   <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportExcel} className="hidden" />
                 </label>
               </div>
-              <p className="text-xs text-slate-500">Total: <b>{rows.length}</b> baris data</p>
+              <p className="text-xs text-slate-500">Total: <b>{rows.length}</b> baris</p>
             </div>
           )}
+
           <div className="overflow-x-auto rounded-2xl border border-slate-200">
             <table className="w-full border-collapse text-left text-xs">
               <thead className="bg-slate-100 text-[11px] font-extrabold uppercase text-slate-700">
@@ -478,6 +631,20 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             </table>
           </div>
 
+          {canPenyuluhEdit && (
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-950">
+              <input
+                type="checkbox"
+                checked={faktaChecked}
+                onChange={(e) => setFaktaChecked(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded accent-emerald-700"
+              />
+              <span className="font-semibold">
+                Saya menyatakan bahwa data angka realisasi pada bulan ini telah diperiksa sesuai kondisi lapangan terbaru dan bukan hasil salinan mentah dari bulan sebelumnya.
+              </span>
+            </label>
+          )}
+
           {(canKoordinatorVerify || canKabidVerify) && (
             <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
               <label className="text-xs font-extrabold text-amber-950">
@@ -485,7 +652,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               </label>
               <input
                 type="text"
-                placeholder="Contoh: Mohon lengkapi nomor telepon UPI atau perbaiki satuan kg..."
+                placeholder="Contoh: Data masih sama dengan bulan lalu, mohon perbarui angka produksi terbaru..."
                 value={catatanRevisi}
                 onChange={(e) => setCatatanRevisi(e.target.value)}
                 className="mt-1.5 h-10 w-full rounded-xl border border-amber-300 bg-white px-3 text-xs"
