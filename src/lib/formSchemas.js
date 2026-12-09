@@ -42,6 +42,7 @@ export const JENIS_LAPORAN_MAP = {
       { key: "no_telp", label: "No. Telepon", type: "phone" },
       { key: "pekerja_l", label: "Pekerja Laki-laki (org)", type: "number", sum: true },
       { key: "pekerja_p", label: "Pekerja Perempuan (org)", type: "number", sum: true },
+      { key: "jenis_bahan_baku", label: "Jenis Bahan Baku (Ikan)", type: "text" },
       { key: "bahan_baku_kg", label: "Jumlah Bahan Baku yang Digunakan", type: "number", sum: true, format: "kg_bln" },
       { key: "harga_beli_bb", label: "Harga Beli BB", type: "number", format: "rp_kg_nospace" },
       { key: "produksi_kg", label: "Produksi (kg/bln)", type: "number", sum: true, format: "kg_bln" },
