@@ -63,7 +63,7 @@ export default function App() {
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-900 text-white">
-        <p className="animate-pulse text-sm font-bold">Memuat SI-LAPOR PDSKP Kabupaten Pasaman...</p>
+        <p className="animate-pulse text-sm font-bold">Memuat SI-LAPOR BIDANG PDSPKP Kabupaten Pasaman...</p>
       </div>
     );
   }
@@ -78,11 +78,11 @@ export default function App() {
         <div className="max-w-md rounded-2xl border bg-white p-6 text-center shadow-md">
           <AlertCircle className="mx-auto h-10 w-10 text-amber-600" />
           <h2 className="mt-3 text-lg font-extrabold text-slate-900">
-            {profile?.aktif === false ? "Akun Dinonaktifkan" : "Profil Akun Belum Terdaftar"}
+            {profile?.aktif === false ? "Akun Belum Diaktifkan / Nonaktif" : "Profil Akun Belum Terdaftar"}
           </h2>
           <p className="mt-1 text-xs text-slate-600">
             {profile?.aktif === false
-              ? "Akses akun Anda telah dinonaktifkan oleh Admin BIDANG PDSPKP Kabupaten Pasaman."
+              ? "Akun Anda sedang menunggu persetujuan aktivasi atau telah dinonaktifkan oleh Admin BIDANG PDSPKP Kabupaten Pasaman."
               : `User ID Anda: ${session.user.id}. Hubungi Admin BIDANG PDSPKP Kabupaten Pasaman untuk mengaktifkan peran Anda.`}
           </p>
           <button
@@ -137,7 +137,7 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-base font-extrabold leading-tight text-slate-900">
-                SI-LAPOR PDSKP Kabupaten Pasaman
+                SI-LAPOR BIDANG PDSPKP Kabupaten Pasaman
               </h1>
               <p className="text-xs text-slate-500">
                 {profile.nama_lengkap} ·{" "}
@@ -230,7 +230,14 @@ export default function App() {
           <AdminUsersPanel currentProfile={profile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
         ) : (
           <>
-            {profile.role === "kabid" && <RekapKabupatenBar laporanList={laporanList} kabid={profile} />}
+            {profile.role === "kabid" && (
+              <RekapKabupatenBar
+                laporanList={laporanList}
+                kabid={profile}
+                onReload={() => loadAllData(session.user.id)}
+                onOpenTtd={() => setTtdOpen(true)}
+              />
+            )}
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
                 <select
@@ -255,7 +262,6 @@ export default function App() {
                   ))}
                 </select>
               </div>
-
               {!filteredLaporan.length ? (
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center text-xs text-slate-500">
                   Belum ada laporan bulanan pada filter ini.
