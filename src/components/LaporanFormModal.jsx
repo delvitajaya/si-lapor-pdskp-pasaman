@@ -11,11 +11,11 @@ const formatBadgeSatuan = (col, val) => {
   const n = Number(val);
   if (Number.isNaN(n)) return "";
   const s = n.toLocaleString("id-ID");
- if (col.format === "kg_bln") return `${numStr} kg/bln`;
- if (col.format === "kg_bln_cap") return `${numStr} Kg/bln`;
- if (col.format === "rp_plain") return `Rp${numStr}`;
- if (col.format === "rp_kg_nospace") return `Rp ${numStr},-/kg`;
- if (col.format === "rp_kg_space") return `Rp ${numStr},- /kg`;
+  if (col.format === "kg_bln") return `${s} kg/bln`;
+  if (col.format === "kg_bln_cap") return `${s} Kg/bln`;
+  if (col.format === "rp_plain") return `Rp${s}`;
+  if (col.format === "rp_kg_nospace") return `Rp ${s},-/kg`;
+  if (col.format === "rp_kg_space") return `Rp ${s},- /kg`;
   return "";
 };
 
@@ -44,6 +44,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const canKabidVerify =
     profile.role === "kabid" && existingLaporan && ["menunggu_kabid", "menunggu_koordinator"].includes(status);
+
   useEffect(() => {
     if (!open) return;
     setFaktaChecked(false);
@@ -107,6 +108,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   }, [open, jenis, kecamatan, bulan, tahun, existingLaporan]);
 
   if (!open) return null;
+
   const similarityPct = (() => {
     const cleanCur = rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
     if (!cleanCur.length || !prevRows.length) return 0;
@@ -136,7 +138,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       return obj;
     });
     setRows(masterOnly);
-    toast.success(`Berhasil menyalin ${masterOnly.length} identitas kelompok/UPI dari ${prevPeriodLabel}. Silakan isi angka realisasi bulan ini!`);
+    toast.success(`Berhasil menyalin ${masterOnly.length} identitas dari ${prevPeriodLabel}. Silakan isi angka realisasi bulan ini!`);
   };
 
   const buildTemplateToken = () => {
@@ -157,6 +159,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const addRow = () => setRows((prev) => [...prev, {}]);
   const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [{}]));
+
   const handleDownloadTemplate = () => {
     const token = buildTemplateToken();
     const blnLabel = NAMA_BULAN.find((b) => b.value === Number(bulan))?.label || bulan;
@@ -214,7 +217,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
         const lockSheet = wb.Sheets["_PDSPKP_LOCK"];
         const lockMatrix = lockSheet ? XLSX.utils.sheet_to_json(lockSheet, { header: 1 }) : [];
-        const hiddenToken = lockMatrix?.[0]?.[1] || "";
+        const hiddenToken = String(lockMatrix?.[0]?.[1] || "");
 
         const ws = wb.Sheets[wb.SheetNames.at(0)];
         const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true });
@@ -228,13 +231,13 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
         const firstColWord = schema.columns[0].label.split(" ")[0].toLowerCase();
         let headerIdx = matrix.findIndex((r) =>
-          Array.isArray(r) && r.some((cell) => String(cell).toLowerCase().includes(firstColWord))
+          Array.isArray(r) && r.some((cell) => String(cell ?? "").toLowerCase().includes(firstColWord))
         );
         if (headerIdx === -1) headerIdx = 4;
 
-        const headers = (matrix[headerIdx] || []).map((h) => String(h).trim());
+        const headers = (matrix[headerIdx] || []).map((h) => String(h ?? "").trim());
         const dataRows = matrix.slice(headerIdx + 1).filter((r) => {
-          if (!Array.isArray(r) || !r.some((v) => String(v).trim() !== "")) return false;
+          if (!Array.isArray(r) || !r.some((v) => String(v ?? "").trim() !== "")) return false;
           return !r.join(" ").toLowerCase().includes("total");
         });
 
@@ -254,7 +257,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               const digits = String(val).replace(/[^\d+]/g, "");
               val = /^8\d{7,}$/.test(digits) ? `0${digits}` : digits || String(val).trim();
             } else if (col.type === "number") {
-              if (typeof val === "number") {
+              if (typeof val === "number" && !Number.isNaN(val)) {
                 val = val;
               } else {
                 const cleaned = String(val)
@@ -267,7 +270,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 val = cleaned === "" ? "" : Number(cleaned) || 0;
               }
             } else {
-              val = String(val).trim();
+              val = String(val ?? "").trim();
             }
             obj[col.key] = val;
           });
@@ -276,13 +279,14 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
         setRows(mapped);
         toast.success(`Tiket Template Valid! Berhasil mengimpor ${mapped.length} baris data.`);
-      } catch {
-        toast.error("Gagal membaca file Excel. Gunakan Template Excel resmi bulan ini.");
+      } catch (err) {
+        toast.error("Gagal membaca file Excel: " + (err?.message || "Gunakan Template Excel resmi bulan ini."));
       }
       e.target.value = "";
     };
     reader.readAsBinaryString(file);
   };
+
   const saveLaporan = async (nextStatus) => {
     const validRows = rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
     if (!validRows.length) {
@@ -427,6 +431,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   };
 
   const stInfo = STATUS_LABELS[status] || STATUS_LABELS.draft;
+
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-xs">
       <div className="flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
@@ -565,6 +570,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               <p className="text-xs text-slate-500">Total: <b>{rows.length}</b> baris</p>
             </div>
           )}
+
           <div className="overflow-x-auto rounded-2xl border border-slate-200">
             <table className="w-full border-collapse text-left text-xs">
               <thead className="bg-slate-100 text-[11px] font-extrabold uppercase text-slate-700">
@@ -585,7 +591,8 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                       {rIdx + 1}
                     </td>
                     {schema.columns.map((c) => {
-                      const badge = formatBadgeSatuan(c, r[c.key]);
+                      const rawVal = r[c.key] ?? "";
+                      const badge = formatBadgeSatuan(c, rawVal);
                       return (
                         <td key={c.key} className="border border-slate-200 p-1 align-top">
                           {canPenyuluhEdit ? (
@@ -593,7 +600,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                               <input
                                 type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
                                 placeholder={c.type === "phone" ? "0812..." : ""}
-                                value={r[c.key] ?? ""}
+                                value={String(rawVal)}
                                 onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
                                 className="h-8 w-full rounded-lg border border-transparent px-2 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none"
                               />
@@ -605,7 +612,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                             </div>
                           ) : (
                             <span className="block px-2 py-1 font-medium text-slate-800">
-                              {badge || (r[c.key] ?? "-")}
+                              {badge || String(rawVal || "-")}
                             </span>
                           )}
                         </td>
