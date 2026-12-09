@@ -302,7 +302,7 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
   const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 120, margin: 1 });
   doc.addImage(qrDataUrl, "PNG", 20, finalY + 3, 22, 22);
   doc.setFontSize(6.5);
-  doc.text("Rekap Resmi Bidang PDSKP", 31, finalY + 28, { align: "center" });
+  doc.text("Rekap Resmi BIDANG PDS DPP", 31, finalY + 28, { align: "center" });
 
   doc.save(`REKAP_KAB_PASAMAN_${jenisLaporan}_${bulanNama}_${tahun}.pdf`);
 }
