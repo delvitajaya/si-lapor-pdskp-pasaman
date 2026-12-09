@@ -70,7 +70,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       setRows([{}]);
       setCatatanRevisi("");
     }
-    }, [open, existingLaporan]);
+  }, [open, existingLaporan]);
 
   useEffect(() => {
     if (!open) return;
@@ -169,6 +169,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       ...schema.columns.map((col) => {
         if (col.type === "phone") return "081200000000";
         if (col.type === "number") return 0;
+        if (col.type === "select") return col.options?.[0] || "";
         return "";
       }),
     ];
@@ -268,6 +269,21 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   .replace(/,/g, ".")
                   .replace(/[^\d.-]/g, "");
                 val = cleaned === "" ? "" : Number(cleaned) || 0;
+              }
+            } else if (col.type === "select") {
+              const rawStr = String(val ?? "").trim();
+              const lower = rawStr.toLowerCase();
+              const exact = (col.options || []).find((o) => o.toLowerCase() === lower);
+              if (exact) {
+                val = exact;
+              } else if (lower.includes("tawar")) {
+                val = "Ikan Air Tawar";
+              } else if (lower.includes("laut") || lower.includes("asin")) {
+                val = "Ikan Air Asin/Laut";
+              } else if (lower.includes("kering")) {
+                val = "Kering";
+              } else {
+                val = "";
               }
             } else {
               val = String(val ?? "").trim();
@@ -624,7 +640,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                               )}
                             </div>
                           ) : (
-
                             <span className="block px-2 py-1 font-medium text-slate-800">
                               {badge || String(rawVal || "-")}
                             </span>
