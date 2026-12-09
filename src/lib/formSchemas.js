@@ -55,7 +55,13 @@ export const JENIS_LAPORAN_MAP = {
     judulPdf: "DATA INFORMASI PASAR",
     subjudulPdf: "DINAS PERIKANAN DAN PANGAN",
     columns: [
-      { key: "kelompok_komoditas", label: "Kelompok Komoditas", type: "text", required: true },
+      {
+        key: "kelompok_komoditas",
+        label: "Kelompok Komoditas",
+        type: "select",
+        options: ["Ikan Air Tawar", "Ikan Air Asin/Laut", "Kering"],
+        required: true,
+      },
       { key: "jenis_komoditas", label: "Jenis Komoditas", type: "text", required: true },
       { key: "desa_kelurahan", label: "Desa/Kelurahan", type: "text" },
       { key: "nama_pasar", label: "Nama Pasar", type: "text", required: true },
