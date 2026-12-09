@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as XLSX from "xlsx";
-import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, PenTool, FileSpreadsheet, CopyCheck, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, FileSpreadsheet, CopyCheck, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "../lib/supabase";
 import { JENIS_LAPORAN_MAP, KECAMATAN_PASAMAN, NAMA_BULAN, STATUS_LABELS } from "../lib/formSchemas";
@@ -42,7 +42,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const canKabidVerify =
     profile.role === "kabid" && existingLaporan && ["menunggu_kabid", "menunggu_koordinator"].includes(status);
-
   useEffect(() => {
     if (!open) return;
     setFaktaChecked(false);
@@ -106,7 +105,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   }, [open, jenis, kecamatan, bulan, tahun, existingLaporan]);
 
   if (!open) return null;
-
   const similarityPct = (() => {
     const cleanCur = rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
     if (!cleanCur.length || !prevRows.length) return 0;
@@ -157,7 +155,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const addRow = () => setRows((prev) => [...prev, {}]);
   const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [{}]));
-
   const handleDownloadTemplate = () => {
     const token = buildTemplateToken();
     const blnLabel = NAMA_BULAN.find((b) => b.value === Number(bulan))?.label || bulan;
@@ -284,7 +281,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     };
     reader.readAsBinaryString(file);
   };
-
   const saveLaporan = async (nextStatus) => {
     const validRows = rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
     if (!validRows.length) {
@@ -353,23 +349,16 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     setLoading(true);
     try {
       if (actionType === "approve_koor") {
-        if (!profile.ttd_url) {
-          toast.error("Anda belum membuat Tanda Tangan Digital. Silakan atur TTD terlebih dahulu!");
-          setLoading(false);
-          onOpenTtd();
-          return;
-        }
         const { error } = await supabase
           .from("laporan_bulanan")
           .update({
             status: "menunggu_kabid",
-            ttd_koordinator_url: profile.ttd_url,
             tgl_validasi_koordinator: new Date().toISOString(),
             catatan_revisi: null,
           })
           .eq("id", existingLaporan.id);
         if (error) throw error;
-        toast.success("Laporan disetujui & ditandatangani Koordinator! Diteruskan ke Kepala Bidang.");
+        toast.success("Laporan disetujui Koordinator! Diteruskan ke Kepala Bidang.");
       } else if (actionType === "revisi_koor" || actionType === "revisi_kabid") {
         if (!catatanRevisi.trim()) {
           toast.error("Tuliskan catatan revisi agar penyuluh tahu bagian yang harus diperbaiki.");
@@ -436,7 +425,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   };
 
   const stInfo = STATUS_LABELS[status] || STATUS_LABELS.draft;
-
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-xs">
       <div className="flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
@@ -575,7 +563,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               <p className="text-xs text-slate-500">Total: <b>{rows.length}</b> baris</p>
             </div>
           )}
-
           <div className="overflow-x-auto rounded-2xl border border-slate-200">
             <table className="w-full border-collapse text-left text-xs">
               <thead className="bg-slate-100 text-[11px] font-extrabold uppercase text-slate-700">
@@ -717,7 +704,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   onClick={() => handleVerifikasi("approve_koor")}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-blue-800"
                 >
-                  <PenTool className="h-3.5 w-3.5" /> Setujui &amp; Bubuhkan TTD Koordinator
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Setujui &amp; Teruskan ke Kabid
                 </button>
               </>
             )}
