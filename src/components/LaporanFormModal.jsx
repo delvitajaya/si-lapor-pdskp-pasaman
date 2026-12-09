@@ -174,36 +174,35 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     const ws = XLSX.utils.aoa_to_sheet([
       [`TEMPLATE RESMI BIDANG PDSPKP KABUPATEN PASAMAN — ${schema.label.toUpperCase()}`],
       [`PERIODE: ${blnLabel} ${tahun} | KECAMATAN: ${kecamatan} | KODE TIKET: ${token}`],
-      ["(BARIS KOP & JUDUL KOLOM TERKUNCI — SILAKAN ISI DATA MULAI BARIS KE-6 DI BAWAH INI)"],
+      ["(JANGAN MENGUBAH KODE TIKET DI ATAS — SILAKAN ISI DATA MULAI BARIS KE-6 DI BAWAH INI)"],
       [],
       headerRow,
       sampleRow,
     ]);
 
-    // Buka kunci (unlocked) hanya pada area pengisian data (baris ke-6 s.d. baris ke-500)
-    const totalCols = schema.columns.length + 1;
-    ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 500, c: totalCols - 1 } });
-
-    for (let r = 0; r <= 500; r += 1) {
-      for (let c = 0; c < totalCols; c += 1) {
-        const addr = XLSX.utils.encode_cell({ r, c });
-        if (!ws[addr]) ws[addr] = { t: "s", v: "" };
-        const isHeaderOrKop = r <= 4;
-        ws[addr].s = { protection: { locked: isHeaderOrKop } };
-      }
-    }
-
     schema.columns.forEach((col, idx) => {
       if (col.type === "phone") {
         for (let r = 5; r <= 500; r += 1) {
           const cellAddr = XLSX.utils.encode_cell({ r, c: idx + 1 });
-          if (ws[cellAddr]) {
-            ws[cellAddr].t = "s";
-            ws[cellAddr].z = "@";
-          }
+          if (!ws[cellAddr]) ws[cellAddr] = { t: "s", v: "" };
+          ws[cellAddr].t = "s";
+          ws[cellAddr].z = "@";
         }
       }
     });
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Data_Laporan");
+
+    const secretWs = XLSX.utils.aoa_to_sheet([["TOKEN", token], ["PERIODE", `${bulan}-${tahun}`], ["KEC", kecamatan]]);
+    XLSX.utils.book_append_sheet(wb, secretWs, "_PDSPKP_LOCK");
+    wb.Workbook = {
+      Sheets: [{ name: "Data_Laporan", Hidden: 0 }, { name: "_PDSPKP_LOCK", Hidden: 2 }],
+    };
+
+    XLSX.writeFile(wb, `TEMPLATE_${jenis.toUpperCase()}_${kecamatan}_${blnLabel}_${tahun}_${token.slice(-5)}.xlsx`);
+    toast.success(`Template unik periode ${blnLabel} ${tahun} (${token}) berhasil diunduh!`);
+  };
 
     // Aktifkan proteksi sheet agar baris kop & judul kolom tidak bisa diedit di Excel
     ws["!protect"] = {
