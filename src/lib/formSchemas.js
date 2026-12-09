@@ -74,14 +74,22 @@ export const JENIS_LAPORAN_MAP = {
   aki: {
     kode: "aki",
     label: "Data Angka Konsumsi Ikan (AKI)",
-    judulPdf: "REKAPITULASI DATA ANGKA KONSUMSI IKAN (AKI)",
+    judulPdf: "DATA KONSUMSI IKAN MASYARAKAT",
     subjudulPdf: "BIDANG PDSPKP",
     columns: [
-      { key: "nagari", label: "Nagari / Jorong", type: "text", required: true },
-      { key: "jumlah_penduduk", label: "Jumlah Penduduk (Jiwa)", type: "number", sum: true },
-      { key: "konsumsi_segar_kg", label: "Konsumsi Ikan Segar (kg)", type: "number", sum: true },
-      { key: "konsumsi_olahan_kg", label: "Konsumsi Ikan Olahan (kg)", type: "number", sum: true },
-      { key: "aki_kapita", label: "AKI (kg/kapita/tahun)", type: "number" },
+      { key: "jenis_ikan", label: "Jenis Ikan", type: "text", required: true },
+      { key: "sppg", label: "SPPG", type: "number", sum: true },
+      { key: "lapas", label: "Lapas", type: "number", sum: true },
+      { key: "lembaga_pendidikan", label: "Lembaga Pendidikan", type: "number", sum: true },
+      { key: "pmm1_tetap", label: "PMM 1 (Tetap)", type: "number", sum: true },
+      { key: "rumah_sakit", label: "Rumah Sakit", type: "number", sum: true },
+      {
+        key: "total_kg",
+        label: "Total (Kg)",
+        type: "computed_sum",
+        sumKeys: ["sppg", "lapas", "lembaga_pendidikan", "pmm1_tetap", "rumah_sakit"],
+        sum: true,
+      },
     ],
   },
   pedagang_ikan: {
