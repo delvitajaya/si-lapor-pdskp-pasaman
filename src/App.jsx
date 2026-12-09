@@ -80,7 +80,7 @@ export default function App() {
           <h2 className="mt-3 text-lg font-extrabold text-slate-900">Profil Akun Belum Terdaftar</h2>
           <p className="mt-1 text-xs text-slate-600">
             User ID Anda: <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">{session.user.id}</code>.
-            Hubungi Admin Bidang PDSKP untuk mengaktifkan peran Anda.
+            Hubungi Admin BIDANG PDS DPP untuk mengaktifkan peran Anda.
           </p>
           <button
             onClick={() => supabase.auth.signOut()}
