@@ -17,7 +17,7 @@ export default function LoginPage({ onLoginSuccess }) {
         password,
       });
       if (error) throw error;
-      toast.success("Berhasil masuk ke SI-LAPOR BIDANG PDS DPP Kabupaten Pasaman!");
+      toast.success("Berhasil masuk ke SI-LAPOR BIDANG PDSPKP Kabupaten Pasaman!");
       if (onLoginSuccess) onLoginSuccess(data.user);
     } catch (err) {
       toast.error("Gagal login: " + (err.message || "Periksa email & kata sandi Anda"));
@@ -33,11 +33,11 @@ export default function LoginPage({ onLoginSuccess }) {
           <Fish className="h-9 w-9" />
         </div>
         <h1 className="mt-4 text-center text-2xl font-extrabold tracking-tight text-slate-900">
-          SI-LAPOR BIDANG PDS DPP
+          SI-LAPOR BIDANG PDSPKP
         </h1>
         <p className="mt-1 text-center text-xs font-semibold text-slate-500">
           Sistem Pelaporan Bulanan &amp; Validasi SKP Penyuluh Perikanan<br />
-          BIDANG PDS DPP Kabupaten Pasaman
+          BIDANG PDSPKP Kabupaten Pasaman
         </p>
 
         <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -82,7 +82,7 @@ export default function LoginPage({ onLoginSuccess }) {
         <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-blue-100 bg-blue-50/70 p-3 text-[11px] text-blue-900">
           <ShieldCheck className="h-4 w-4 shrink-0 text-blue-700" />
           <p>
-            Akun <b>Penyuluh Perikanan</b> dan <b>Koordinator Penyuluh</b> dikelola oleh Admin BIDANG PDS DPP Kabupaten Pasaman.
+            Akun <b>Penyuluh Perikanan</b> dan <b>Koordinator Penyuluh</b> dikelola oleh Admin BIDANG PDSPKP Kabupaten Pasaman.
           </p>
         </div>
       </div>
