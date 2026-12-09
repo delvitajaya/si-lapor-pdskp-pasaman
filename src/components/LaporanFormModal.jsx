@@ -310,6 +310,16 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       return;
     }
     if (nextStatus === "menunggu_koordinator") {
+      // Cek semua kolom bertanda required: true di setiap baris
+      for (let i = 0; i < validRows.length; i += 1) {
+        const missingCol = schema.columns.find(
+          (col) => col.required && String(validRows[i][col.key] ?? "").trim() === ""
+        );
+        if (missingCol) {
+          toast.error(`Baris ke-${i + 1}: Kolom "${missingCol.label}" wajib diisi/dipilih sebelum diajukan!`);
+          return;
+        }
+      }
       if (!profile.koordinator_id) {
         toast.error("Akun Anda belum dihubungkan ke Koordinator Penyuluh oleh Admin Bidang.");
         return;
