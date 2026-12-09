@@ -121,12 +121,18 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     if (!cleanCur.length || !prevRows.length) return 0;
     const prevSet = new Set(
       prevRows.map((pr) =>
-        schema.columns.map((c) => String(pr[c.key] ?? "").trim().toLowerCase()).join("|")
+        schema.columns
+          .filter((c) => c.type !== "computed_sum")
+          .map((c) => String(pr[c.key] ?? "").trim().toLowerCase())
+          .join("|")
       )
     );
     let exactMatch = 0;
     cleanCur.forEach((cr) => {
-      const sig = schema.columns.map((c) => String(cr[c.key] ?? "").trim().toLowerCase()).join("|");
+      const sig = schema.columns
+        .filter((c) => c.type !== "computed_sum")
+        .map((c) => String(cr[c.key] ?? "").trim().toLowerCase())
+        .join("|");
       if (prevSet.has(sig)) exactMatch += 1;
     });
     return Math.round((exactMatch / cleanCur.length) * 100);
@@ -140,6 +146,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     const masterOnly = prevRows.map((pr) => {
       const obj = {};
       schema.columns.forEach((col) => {
+        if (col.type === "computed_sum") return;
         obj[col.key] = col.type === "number" ? "" : (pr[col.key] ?? "");
       });
       return obj;
@@ -170,10 +177,11 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const handleDownloadTemplate = () => {
     const token = buildTemplateToken();
     const blnLabel = NAMA_BULAN.find((b) => b.value === Number(bulan))?.label || bulan;
-    const headerRow = ["NO", ...schema.columns.map((c) => c.label)];
+    const editableCols = schema.columns.filter((c) => c.type !== "computed_sum");
+    const headerRow = ["NO", ...editableCols.map((c) => c.label)];
     const sampleRow = [
       1,
-      ...schema.columns.map((col) => {
+      ...editableCols.map((col) => {
         if (col.type === "phone") return "081200000000";
         if (col.type === "number") return 0;
         if (col.type === "select") return col.options?.[0] || "";
@@ -190,7 +198,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       sampleRow,
     ]);
 
-    schema.columns.forEach((col, idx) => {
+    editableCols.forEach((col, idx) => {
       if (col.type === "phone") {
         for (let r = 5; r <= 500; r += 1) {
           const cellAddr = XLSX.utils.encode_cell({ r, c: idx + 1 });
@@ -258,6 +266,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         const mapped = dataRows.map((arrRow) => {
           const obj = {};
           schema.columns.forEach((col) => {
+            if (col.type === "computed_sum") return;
             const targetFull = col.label.trim().toLowerCase();
             const colPos = headers.findIndex((h) => h.toLowerCase() === targetFull);
             let val = colPos !== -1 ? (arrRow[colPos] ?? "") : "";
@@ -647,11 +656,19 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                       {rIdx + 1}
                     </td>
                     {schema.columns.map((c) => {
-                      const rawVal = r[c.key] ?? "";
+                      const computedNum =
+                        c.type === "computed_sum" && Array.isArray(c.sumKeys)
+                          ? c.sumKeys.reduce((acc, k) => acc + (Number(r[k]) || 0), 0)
+                          : null;
+                      const rawVal = c.type === "computed_sum" ? computedNum : (r[c.key] ?? "");
                       const badge = formatBadgeSatuan(c, rawVal);
                       return (
                         <td key={c.key} className="border border-slate-200 p-1 align-top">
-                          {canPenyuluhEdit ? (
+                          {c.type === "computed_sum" ? (
+                            <span className="block rounded-lg bg-slate-100 px-2 py-1.5 text-right font-mono text-xs font-extrabold text-slate-900">
+                              {computedNum === 0 ? "-" : computedNum.toLocaleString("id-ID")}
+                            </span>
+                          ) : canPenyuluhEdit ? (
                             <div>
                               {c.type === "select" ? (
                                 <select
