@@ -71,7 +71,7 @@ export default function LoginPage({ onLoginSuccess }) {
       if (authErr) throw authErr;
       if (!authData?.user?.id) throw new Error("Gagal mendaftarkan akun pengguna.");
 
-      const { error: profErr } = await supabase.from("profiles").insert({
+      const { error: profErr } = await regClient.from("profiles").insert({
         id: authData.user.id,
         email: regEmail.trim(),
         nama_lengkap: regNama.trim(),
