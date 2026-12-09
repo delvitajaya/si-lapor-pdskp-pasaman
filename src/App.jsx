@@ -54,10 +54,17 @@ export default function App() {
       else setAuthLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
-      if (s?.user?.id) loadAllData(s.user.id);
-      else setProfile(null);
+      if (s?.user?.id) {
+        loadAllData(s.user.id);
+        if (event === "PASSWORD_RECOVERY") {
+          setMyProfileOpen(true);
+          toast.info("Silakan masukkan kata sandi baru Anda pada kolom Ganti Kata Sandi!");
+        }
+      } else {
+        setProfile(null);
+      }
     });
 
     return () => listener?.subscription?.unsubscribe();
