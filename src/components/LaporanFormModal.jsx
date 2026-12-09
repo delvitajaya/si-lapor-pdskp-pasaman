@@ -597,13 +597,26 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                         <td key={c.key} className="border border-slate-200 p-1 align-top">
                           {canPenyuluhEdit ? (
                             <div>
-                              <input
-                                type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
-                                placeholder={c.type === "phone" ? "0812..." : ""}
-                                value={String(rawVal)}
-                                onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
-                                className="h-8 w-full rounded-lg border border-transparent px-2 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none"
-                              />
+                              {c.type === "select" ? (
+                                <select
+                                  value={String(rawVal)}
+                                  onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
+                                  className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold focus:border-emerald-500 focus:outline-none"
+                                >
+                                  <option value="">-- Pilih --</option>
+                                  {(c.options || []).map((opt) => (
+                                    <option key={opt} value={opt}>{opt}</option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <input
+                                  type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
+                                  placeholder={c.type === "phone" ? "0812..." : ""}
+                                  value={String(rawVal)}
+                                  onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
+                                  className="h-8 w-full rounded-lg border border-transparent px-2 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none"
+                                />
+                              )}
                               {badge && (
                                 <span className="mt-0.5 block px-2 font-mono text-[10px] font-bold text-emerald-700">
                                   {badge}
@@ -611,6 +624,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                               )}
                             </div>
                           ) : (
+
                             <span className="block px-2 py-1 font-medium text-slate-800">
                               {badge || String(rawVal || "-")}
                             </span>
