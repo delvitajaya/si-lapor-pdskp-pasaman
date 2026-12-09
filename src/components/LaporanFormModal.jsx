@@ -216,7 +216,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         const hiddenToken = lockMatrix?.[0]?.[1] || "";
 
         const ws = wb.Sheets[wb.SheetNames.at(0)];
-        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false });
+        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true });
         const topText = matrix.slice(0, 4).flat().join(" ");
 
         if (hiddenToken !== expectedToken || !topText.includes(expectedToken)) {
@@ -246,8 +246,8 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         const mapped = dataRows.map((arrRow) => {
           const obj = {};
           schema.columns.forEach((col, cIdx) => {
-            const cleanTarget = col.label.split("(")[0].trim().toLowerCase().slice(0, 8);
-            let colPos = headers.findIndex((h) => h.toLowerCase().includes(cleanTarget));
+            const targetFull = col.label.trim().toLowerCase();
+            let colPos = headers.findIndex((h) => h.toLowerCase() === targetFull);
             if (colPos === -1) {
               const hasNoCol = headers[0]?.toLowerCase() === "no";
               colPos = hasNoCol ? cIdx + 1 : cIdx;
@@ -257,8 +257,18 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               const digits = String(val).replace(/[^\d+]/g, "");
               val = /^8\d{7,}$/.test(digits) ? `0${digits}` : digits || String(val).trim();
             } else if (col.type === "number") {
-              const cleaned = String(val).replace(/rp/gi, "").replace(/kg\/bln/gi, "").replace(/\/kg/gi, "").replace(/\./g, "").replace(/,/g, ".").replace(/[^\d.-]/g, "");
-              val = cleaned === "" ? "" : Number(cleaned) || 0;
+              if (typeof val === "number") {
+                val = val;
+              } else {
+                const cleaned = String(val)
+                  .replace(/rp/gi, "")
+                  .replace(/kg\/bln/gi, "")
+                  .replace(/\/kg/gi, "")
+                  .replace(/\./g, "")
+                  .replace(/,/g, ".")
+                  .replace(/[^\d.-]/g, "");
+                val = cleaned === "" ? "" : Number(cleaned) || 0;
+              }
             } else {
               val = String(val).trim();
             }
