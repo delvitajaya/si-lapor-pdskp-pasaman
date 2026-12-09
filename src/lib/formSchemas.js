@@ -33,7 +33,7 @@ export const JENIS_LAPORAN_MAP = {
     kode: "pengolahan_ikan",
     label: "Data Pengolahan Ikan (UPI / Poklahsar)",
     judulPdf: "DATA INFORMASI PRODUKSI OLAHAN IKAN",
-    subjudulPdf: "BIDANG PDS DPP",
+    subjudulPdf: "BIDANG PDSPKP",
     columns: [
       { key: "nama_upi", label: "Nama UPI / Poklahsar", type: "text", required: true },
       { key: "nama_pemilik", label: "Nama Pemilik", type: "text", required: true },
@@ -52,7 +52,7 @@ export const JENIS_LAPORAN_MAP = {
     kode: "pasar_ikan",
     label: "Data Informasi Pasar & Harga Ikan",
     judulPdf: "INFORMASI DATA KOMODITI PERIKANAN",
-    subjudulPdf: "BIDANG PDS DPP",
+    subjudulPdf: "BIDANG PDSPKP",
     columns: [
       { key: "nama_pasar", label: "Nama Pasar / Lokasi", type: "text", required: true },
       { key: "komoditas", label: "Jenis Ikan / Komoditas", type: "text", required: true },
@@ -67,7 +67,7 @@ export const JENIS_LAPORAN_MAP = {
     kode: "aki",
     label: "Data Angka Konsumsi Ikan (AKI)",
     judulPdf: "REKAPITULASI DATA ANGKA KONSUMSI IKAN (AKI)",
-    subjudulPdf: "BIDANG PDS DPP",
+    subjudulPdf: "BIDANG PDSPKP",
     columns: [
       { key: "nagari", label: "Nagari / Jorong", type: "text", required: true },
       { key: "jumlah_penduduk", label: "Jumlah Penduduk (Jiwa)", type: "number", sum: true },
@@ -80,7 +80,7 @@ export const JENIS_LAPORAN_MAP = {
     kode: "pedagang_ikan",
     label: "Daftar Nama Pedagang Ikan",
     judulPdf: "DAFTAR NAMA PEDAGANG PEMASAR IKAN",
-    subjudulPdf: "BIDANG PDS DPP",
+    subjudulPdf: "BIDANG PDSPKP",
     columns: [
       { key: "nama_pedagang", label: "Nama Pedagang", type: "text", required: true },
       { key: "alamat_pasar", label: "Lokasi Pasar / Nagari", type: "text", required: true },
