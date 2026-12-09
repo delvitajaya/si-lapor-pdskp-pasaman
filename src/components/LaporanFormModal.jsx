@@ -204,31 +204,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     toast.success(`Template unik periode ${blnLabel} ${tahun} (${token}) berhasil diunduh!`);
   };
 
-    // Aktifkan proteksi sheet agar baris kop & judul kolom tidak bisa diedit di Excel
-    ws["!protect"] = {
-      password: "",
-      selectLockedCells: true,
-      selectUnlockedCells: true,
-      formatCells: false,
-      formatColumns: false,
-      formatRows: false,
-      insertRows: true,
-      deleteRows: true,
-    };
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Data_Laporan");
-
-    const secretWs = XLSX.utils.aoa_to_sheet([["TOKEN", token], ["PERIODE", `${bulan}-${tahun}`], ["KEC", kecamatan]]);
-    XLSX.utils.book_append_sheet(wb, secretWs, "_PDSPKP_LOCK");
-    wb.Workbook = {
-      Sheets: [{ name: "Data_Laporan", Hidden: 0 }, { name: "_PDSPKP_LOCK", Hidden: 2 }],
-    };
-
-    XLSX.writeFile(wb, `TEMPLATE_${jenis.toUpperCase()}_${kecamatan}_${blnLabel}_${tahun}_${token.slice(-5)}.xlsx`);
-    toast.success(`Template terkunci periode ${blnLabel} ${tahun} (${token}) berhasil diunduh!`);
-  };
-
   const handleImportExcel = (e) => {
     const file = e.target.files?.item(0);
     if (!file) return;
