@@ -112,7 +112,7 @@ export default function RekapKabupatenBar({ laporanList, kabid, onReload, onOpen
 
   return (
     <div className="mb-5 space-y-3">
-      {pendingKabidList.length > 0 && (
+      {pendingKabidList.length > 0 && ["kabid", "superadmin"].includes(kabid?.role) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 shadow-2xs">
           <div>
             <p className="text-xs font-extrabold text-amber-950">
