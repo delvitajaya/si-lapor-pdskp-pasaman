@@ -11,9 +11,11 @@ const formatBadgeSatuan = (col, val) => {
   const n = Number(val);
   if (Number.isNaN(n)) return "";
   const s = n.toLocaleString("id-ID");
-  if (col.format === "kg_bln") return `${s} kg/bln`;
-  if (col.format === "rp_kg_nospace") return `Rp ${s},-/kg`;
-  if (col.format === "rp_kg_space") return `Rp ${s},- /kg`;
+ if (col.format === "kg_bln") return `${numStr} kg/bln`;
+ if (col.format === "kg_bln_cap") return `${numStr} Kg/bln`;
+ if (col.format === "rp_plain") return `Rp${numStr}`;
+ if (col.format === "rp_kg_nospace") return `Rp ${numStr},-/kg`;
+ if (col.format === "rp_kg_space") return `Rp ${numStr},- /kg`;
   return "";
 };
 
