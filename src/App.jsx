@@ -11,6 +11,7 @@ import {
   FileDown,
   Fish,
   UserCog,
+  Shield,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "./lib/supabase";
@@ -30,6 +31,7 @@ export default function App() {
   const [profiles, setProfiles] = useState([]);
   const [laporanList, setLaporanList] = useState([]);
   const [tab, setTab] = useState("laporan");
+  const [simRole, setSimRole] = useState("superadmin");
   const [filterBulan, setFilterBulan] = useState(0);
   const [filterStatus, setFilterStatus] = useState("semua");
   const [ttdOpen, setTtdOpen] = useState(false);
@@ -43,7 +45,10 @@ export default function App() {
       supabase.from("profiles").select("*").order("nama_lengkap", { ascending: true }),
       supabase.from("laporan_bulanan").select("*").order("updated_at", { ascending: false }),
     ]);
-    if (myProf) setProfile(myProf);
+    if (myProf) {
+      setProfile(myProf);
+      setSimRole(myProf.role);
+    }
     setProfiles(allProf || []);
     setLaporanList(lapData || []);
   };
@@ -107,6 +112,10 @@ export default function App() {
     );
   }
 
+  const isSuperAdmin = profile.role === "superadmin";
+  const activeRole = isSuperAdmin ? simRole : profile.role;
+  const effectiveProfile = { ...profile, role: activeRole };
+
   const filteredLaporan = laporanList.filter((l) => {
     if (filterBulan !== 0 && Number(l.bulan) !== filterBulan) return false;
     if (filterStatus !== "semua" && l.status !== filterStatus) return false;
@@ -116,7 +125,11 @@ export default function App() {
   const stats = {
     total: laporanList.length,
     menunggu: laporanList.filter((l) =>
-      profile.role === "koordinator" ? l.status === "menunggu_koordinator" : l.status === "menunggu_kabid"
+      activeRole === "koordinator"
+        ? l.status === "menunggu_koordinator"
+        : activeRole === "superadmin"
+        ? ["menunggu_koordinator", "menunggu_kabid"].includes(l.status)
+        : l.status === "menunggu_kabid"
     ).length,
     sah: laporanList.filter((l) => l.status === "disetujui_final").length,
   };
@@ -129,7 +142,9 @@ export default function App() {
       .order("urutan", { ascending: true });
     const penyuluh = profiles.find((p) => p.id === lap.penyuluh_id);
     const koordinator = profiles.find((p) => p.id === lap.koordinator_id);
-    const kabid = profiles.find((p) => p.id === lap.kabid_id) || profiles.find((p) => p.role === "kabid");
+    const kabid =
+      profiles.find((p) => p.id === lap.kabid_id) ||
+      profiles.find((p) => p.role === "kabid" || p.role === "superadmin");
     await generateSkpPdf({
       laporan: lap,
       items: (itemsData || []).map((x) => x.data_json),
@@ -158,7 +173,24 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {profile.role === "kabid" && (
+            {isSuperAdmin && (
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-purple-300 bg-purple-50 px-2.5 py-1.5 text-xs">
+                <Shield className="h-3.5 w-3.5 text-purple-700" />
+                <span className="font-bold text-purple-900">Mode:</span>
+                <select
+                  value={simRole}
+                  onChange={(e) => setSimRole(e.target.value)}
+                  className="bg-transparent font-extrabold text-purple-900 focus:outline-none"
+                >
+                  <option value="superadmin">Semua Peran (Full)</option>
+                  <option value="penyuluh">1. Penyuluh</option>
+                  <option value="koordinator">2. Koordinator</option>
+                  <option value="kabid">3. Kabid</option>
+                </select>
+              </div>
+            )}
+
+            {["kabid", "superadmin"].includes(activeRole) && (
               <button
                 onClick={() => setTtdOpen(true)}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
@@ -200,7 +232,7 @@ export default function App() {
           </div>
           <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 shadow-2xs">
             <p className="text-xs font-bold uppercase text-amber-800">
-              {profile.role === "penyuluh" ? "Status Berjalan" : "Menunggu Verifikasi Anda"}
+              {activeRole === "penyuluh" ? "Status Berjalan" : "Menunggu Verifikasi Anda"}
             </p>
             <p className="mt-1 font-mono text-2xl font-extrabold text-amber-900">{stats.menunggu}</p>
           </div>
@@ -220,7 +252,7 @@ export default function App() {
             >
               <FileText className="h-4 w-4" /> Daftar Laporan Bulanan
             </button>
-            {profile.role === "kabid" && (
+            {["kabid", "superadmin"].includes(profile.role) && (
               <button
                 onClick={() => setTab("users")}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-colors ${
@@ -232,7 +264,7 @@ export default function App() {
             )}
           </div>
 
-          {profile.role === "penyuluh" && tab === "laporan" && (
+          {["penyuluh", "superadmin"].includes(activeRole) && tab === "laporan" && (
             <button
               onClick={() => {
                 setSelectedLaporan(null);
@@ -244,11 +276,11 @@ export default function App() {
             </button>
           )}
         </div>
-        {tab === "users" && profile.role === "kabid" ? (
+        {tab === "users" && ["kabid", "superadmin"].includes(profile.role) ? (
           <AdminUsersPanel currentProfile={profile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
         ) : (
           <>
-            {profile.role === "kabid" && (
+            {["kabid", "superadmin"].includes(activeRole) && (
               <RekapKabupatenBar
                 laporanList={laporanList}
                 kabid={profile}
@@ -372,7 +404,7 @@ export default function App() {
       <LaporanFormModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        profile={profile}
+        profile={effectiveProfile}
         profiles={profiles}
         existingLaporan={selectedLaporan}
         onSaved={() => loadAllData(session.user.id)}
