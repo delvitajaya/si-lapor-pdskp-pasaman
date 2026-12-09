@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
-import { ShieldCheck, LogIn, Loader2, Fish, UserPlus, ArrowLeft } from "lucide-react";
+import { ShieldCheck, LogIn, Loader2, Fish, UserPlus, ArrowLeft, KeyRound, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 import { createProvisionClient, supabase } from "../lib/supabase";
 import { KECAMATAN_PASAMAN } from "../lib/formSchemas";
 
 export default function LoginPage({ onLoginSuccess }) {
-  const [mode, setMode] = useState("login"); // "login" | "register"
+  const [mode, setMode] = useState("login"); // "login" | "register" | "forgot"
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // State Form Registrasi Penyuluh
+  const [forgotQuery, setForgotQuery] = useState("");
+  const [foundHint, setFoundHint] = useState(null);
+
   const [koordinators, setKoordinators] = useState([]);
   const [regNama, setRegNama] = useState("");
   const [regNip, setRegNip] = useState("");
@@ -46,12 +48,42 @@ export default function LoginPage({ onLoginSuccess }) {
       toast.success("Berhasil masuk ke SI-LAPOR BIDANG PDSPKP Kabupaten Pasaman!");
       if (onLoginSuccess) onLoginSuccess(data.user);
     } catch (err) {
-      toast.error("Gagal login: " + (err.message || "Periksa NIP/Email & kata sandi Anda"));
+      toast.error("Gagal login: " + (err.message || "Periksa USER NAME & kata sandi Anda"));
     } finally {
       setLoading(false);
     }
   };
 
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setFoundHint(null);
+    try {
+      let targetEmail = forgotQuery.trim();
+      if (!targetEmail.includes("@")) {
+        const { data, error } = await supabase.rpc("get_masked_email_by_nip", {
+          p_nip: targetEmail.replace(/\s+/g, ""),
+        });
+        if (error) throw error;
+        const row = Array.isArray(data) ? data[0] : data;
+        if (!row?.full_email) {
+          throw new Error("NIP tidak ditemukan di database. Hubungi Admin BIDANG PDSPKP.");
+        }
+        setFoundHint(row);
+        targetEmail = row.full_email;
+      }
+
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+        redirectTo: window.location.origin,
+      });
+      if (resetErr) throw resetErr;
+      toast.success("Link atur ulang kata sandi telah dikirim ke email terdaftar Anda!");
+    } catch (err) {
+      toast.error(err.message || "Gagal memproses permintaan lupa kata sandi.");
+    } finally {
+      setLoading(false);
+    }
+  };
   const toggleRegKec = (kec) => {
     setRegKecamatan((prev) => (prev.includes(kec) ? prev.filter((x) => x !== kec) : [...prev, kec]));
   };
@@ -84,7 +116,7 @@ export default function LoginPage({ onLoginSuccess }) {
       });
       if (profErr) throw profErr;
 
-      toast.success("Pendaftaran berhasil dikirim! Silakan hubungi Admin/Kabid PDSPKP untuk mengaktifkan akun Anda.");
+      toast.success("Pendaftaran berhasil dikirim! Hubungi Admin/Kabid PDSPKP untuk mengaktifkan akun Anda.");
       setRegNama("");
       setRegNip("");
       setRegEmail("");
@@ -107,21 +139,21 @@ export default function LoginPage({ onLoginSuccess }) {
           SI-LAPOR BIDANG PDSPKP
         </h1>
         <p className="mt-1 text-center text-xs font-semibold text-slate-500">
-          {mode === "login"
-            ? "Sistem Pelaporan Bulanan & Validasi SKP Penyuluh Perikanan — Kabupaten Pasaman"
-            : "Formulir Pendaftaran Akun Khusus Penyuluh Perikanan"}
+          {mode === "login" && "Sistem Pelaporan Bulanan & Validasi SKP Penyuluh Perikanan — Kabupaten Pasaman"}
+          {mode === "register" && "Formulir Pendaftaran Akun Khusus Penyuluh Perikanan"}
+          {mode === "forgot" && "Pemulihan Akun — Cek Email NIP & Atur Ulang Kata Sandi"}
         </p>
 
-        {mode === "login" ? (
+        {mode === "login" && (
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
               <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                User Name
+                USER NAME
               </label>
               <input
                 type="text"
                 required
-                placeholder="Masukan NIP atau email"
+                placeholder="NIP atau EMAIL"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm font-medium focus:border-emerald-600 focus:outline-none"
@@ -129,9 +161,21 @@ export default function LoginPage({ onLoginSuccess }) {
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Kata Sandi
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Kata Sandi
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFoundHint(null);
+                    setMode("forgot");
+                  }}
+                  className="text-[11px] font-bold text-emerald-700 hover:underline"
+                >
+                  Lupa Email / Kata Sandi?
+                </button>
+              </div>
               <input
                 type="password"
                 required
@@ -162,7 +206,59 @@ export default function LoginPage({ onLoginSuccess }) {
               </button>
             </div>
           </form>
-        ) : (
+        )}
+
+        {mode === "forgot" && (
+          <form onSubmit={handleForgotSubmit} className="mt-6 space-y-4 text-xs">
+            <div>
+              <label className="font-bold uppercase tracking-wider text-slate-600">
+                Masukkan NIP atau Email Terdaftar
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Ketik NIP (18 digit) atau Email Anda"
+                value={forgotQuery}
+                onChange={(e) => setForgotQuery(e.target.value)}
+                className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm font-medium focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
+
+            {foundHint && (
+              <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">
+                <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                <div>
+                  <p className="font-extrabold">Akun Ditemukan: {foundHint.nama_lengkap}</p>
+                  <p className="mt-0.5">
+                    Email terdaftar: <b className="font-mono">{foundHint.masked_email}</b>. Silakan cek kotak masuk/spam email tersebut untuk klik tautan ganti kata sandi.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-extrabold text-white hover:bg-slate-800 disabled:opacity-50"
+            >
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+              {loading ? "Memproses..." : "Cek Email & Kirim Link Reset Sandi"}
+            </button>
+
+            <p className="rounded-xl bg-amber-50 p-2.5 text-[11px] text-amber-900">
+              Jika email lama sudah tidak aktif, hubungi <b>Admin BIDANG PDSPKP</b> untuk memperbarui email atau membuatkan sandi baru.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setMode("login")}
+              className="flex w-full items-center justify-center gap-1.5 py-1.5 text-xs font-bold text-slate-600 hover:text-slate-900"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke Halaman Login
+            </button>
+          </form>
+        )}
+        {mode === "register" && (
           <form onSubmit={handleRegister} className="mt-5 space-y-3.5 text-xs">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
@@ -278,7 +374,7 @@ export default function LoginPage({ onLoginSuccess }) {
           <ShieldCheck className="h-4 w-4 shrink-0 text-blue-700" />
           <p>
             {mode === "login"
-              ? "Login mendukung NIP maupun Email terdaftar. Akun dikelola oleh BIDANG PDSPKP Kabupaten Pasaman."
+              ? "Login menggunakan USER NAME (NIP atau EMAIL). Akun dikelola oleh BIDANG PDSPKP Kabupaten Pasaman."
               : "Setelah mendaftar, akun Penyuluh akan diaktifkan oleh Admin/Kabid PDSPKP sebelum dapat digunakan masuk."}
           </p>
         </div>
