@@ -28,7 +28,6 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
   const [koordinatorId, setKoordinatorId] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // State Modal Edit Akun Terdaftar
   const [editUser, setEditUser] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -297,7 +296,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                     <p className="text-sm font-extrabold text-slate-900">{p.nama_lengkap}</p>
                     {isNonaktif && (
                       <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-800">
-                        NONAKTIF
+                        NONAKTIF / MENUNGGU AKTIVASI
                       </span>
                     )}
                   </div>
@@ -311,9 +310,9 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {p.role === "penyuluh" ? (
+                  {p.role !== "kabid" ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 font-bold text-blue-800">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Penyuluh
+                      <CheckCircle2 className="h-3.5 w-3.5" /> {p.role === "koordinator" ? "Koordinator" : "Penyuluh"}
                     </span>
                   ) : p.ttd_url ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800">
