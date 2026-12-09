@@ -157,7 +157,7 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {(profile.role === "kabid") && (
+            {profile.role === "kabid" && (
               <button
                 onClick={() => setTtdOpen(true)}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
