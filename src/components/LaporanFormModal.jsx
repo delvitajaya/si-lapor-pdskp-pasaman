@@ -70,7 +70,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       setRows([{}]);
       setCatatanRevisi("");
     }
-  }, [open, existingLaporan, profile]);
+    }, [open, existingLaporan]);
 
   useEffect(() => {
     if (!open) return;
