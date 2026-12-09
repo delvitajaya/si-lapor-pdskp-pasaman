@@ -199,7 +199,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
         <div className="flex items-center gap-2 border-b pb-3">
           <UserPlus className="h-5 w-5 text-emerald-700" />
           <h2 className="text-base font-extrabold text-slate-900">
-            Tambah Akun Koordinator / Penyuluh Perikanan / Admin
+            Tambah Akun Koordinator / Penyuluh / Staf Bidang / Admin
           </h2>
         </div>
 
@@ -221,6 +221,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                 setRole(r);
                 if (r === "koordinator") setJabatan("Koordinator Penyuluh Perikanan");
                 else if (r === "kabid") setJabatan("Kabid PDSPKP");
+                else if (r === "staf_bidang") setJabatan("Staf Bidang PDSPKP");
                 else if (r === "superadmin") setJabatan("Super Admin BIDANG PDSPKP");
                 else setJabatan("Penyuluh Perikanan");
               }}
@@ -229,6 +230,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
               <option value="penyuluh">1. Penyuluh Perikanan (Input Laporan)</option>
               <option value="koordinator">2. Koordinator Penyuluh (Verifikasi Tahap 1)</option>
               <option value="kabid">3. Kepala Bidang / Admin (Validasi Final SKP)</option>
+              <option value="staf_bidang">4. Staf Bidang PDSPKP (Lihat &amp; Unduh Semua Laporan SKP)</option>
               <option value="superadmin">0. Super Admin (Akses Semua 3 Peran)</option>
             </select>
           </div>
@@ -284,7 +286,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
         <div className="flex items-center gap-2 border-b pb-3">
           <Users className="h-5 w-5 text-blue-700" />
           <h3 className="text-base font-extrabold text-slate-900">
-            Daftar Pejabat &amp; Penyuluh Terdaftar ({profiles.length})
+            Daftar Pejabat, Staf &amp; Penyuluh Terdaftar ({profiles.length})
           </h3>
         </div>
 
@@ -294,6 +296,12 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
             const isNonaktif = p.aktif === false;
             const isSelf = p.id === currentProfile?.id;
             const canTtd = ["kabid", "superadmin"].includes(p.role);
+            const roleLabel =
+              p.role === "koordinator"
+                ? "Koordinator"
+                : p.role === "staf_bidang"
+                ? "Staf Bidang"
+                : "Penyuluh";
 
             return (
               <div key={p.id} className={`flex flex-wrap items-center justify-between gap-3 py-3.5 text-xs ${isNonaktif ? "opacity-60" : ""}`}>
@@ -318,7 +326,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                 <div className="flex flex-wrap items-center gap-1.5">
                   {!canTtd ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 font-bold text-blue-800">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> {p.role === "koordinator" ? "Koordinator" : "Penyuluh"}
+                      <CheckCircle2 className="h-3.5 w-3.5" /> {roleLabel}
                     </span>
                   ) : p.ttd_url ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800">
@@ -369,7 +377,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="text-base font-extrabold text-slate-900">Edit Data Pejabat / Penyuluh</h3>
+              <h3 className="text-base font-extrabold text-slate-900">Edit Data Pejabat / Staf / Penyuluh</h3>
               <button onClick={() => setEditUser(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
                 <X className="h-5 w-5" />
               </button>
@@ -405,6 +413,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                     <option value="penyuluh">Penyuluh Perikanan</option>
                     <option value="koordinator">Koordinator Penyuluh</option>
                     <option value="kabid">Kepala Bidang / Admin</option>
+                    <option value="staf_bidang">Staf Bidang PDSPKP (Lihat &amp; Unduh SKP)</option>
                     <option value="superadmin">Super Admin (Semua Peran)</option>
                   </select>
                 </div>
