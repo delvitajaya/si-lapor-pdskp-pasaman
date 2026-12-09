@@ -199,7 +199,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
         <div className="flex items-center gap-2 border-b pb-3">
           <UserPlus className="h-5 w-5 text-emerald-700" />
           <h2 className="text-base font-extrabold text-slate-900">
-            Tambah Akun Koordinator / Penyuluh Perikanan
+            Tambah Akun Koordinator / Penyuluh Perikanan / Admin
           </h2>
         </div>
 
@@ -217,14 +217,19 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
             <select
               value={role}
               onChange={(e) => {
-                setRole(e.target.value);
-                setJabatan(e.target.value === "koordinator" ? "Koordinator Penyuluh Perikanan" : "Penyuluh Perikanan");
+                const r = e.target.value;
+                setRole(r);
+                if (r === "koordinator") setJabatan("Koordinator Penyuluh Perikanan");
+                else if (r === "kabid") setJabatan("Kabid PDSPKP");
+                else if (r === "superadmin") setJabatan("Super Admin BIDANG PDSPKP");
+                else setJabatan("Penyuluh Perikanan");
               }}
               className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold"
             >
               <option value="penyuluh">1. Penyuluh Perikanan (Input Laporan)</option>
               <option value="koordinator">2. Koordinator Penyuluh (Verifikasi Tahap 1)</option>
               <option value="kabid">3. Kepala Bidang / Admin (Validasi Final SKP)</option>
+              <option value="superadmin">0. Super Admin (Akses Semua 3 Peran)</option>
             </select>
           </div>
           <div>
@@ -288,6 +293,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
             const koor = profiles.find((x) => x.id === p.koordinator_id);
             const isNonaktif = p.aktif === false;
             const isSelf = p.id === currentProfile?.id;
+            const canTtd = ["kabid", "superadmin"].includes(p.role);
 
             return (
               <div key={p.id} className={`flex flex-wrap items-center justify-between gap-3 py-3.5 text-xs ${isNonaktif ? "opacity-60" : ""}`}>
@@ -310,7 +316,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {p.role !== "kabid" ? (
+                  {!canTtd ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 font-bold text-blue-800">
                       <CheckCircle2 className="h-3.5 w-3.5" /> {p.role === "koordinator" ? "Koordinator" : "Penyuluh"}
                     </span>
@@ -399,6 +405,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                     <option value="penyuluh">Penyuluh Perikanan</option>
                     <option value="koordinator">Koordinator Penyuluh</option>
                     <option value="kabid">Kepala Bidang / Admin</option>
+                    <option value="superadmin">Super Admin (Semua Peran)</option>
                   </select>
                 </div>
               </div>
