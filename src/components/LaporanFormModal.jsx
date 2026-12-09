@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
-import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, FileSpreadsheet, CopyCheck, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, FileSpreadsheet, CopyCheck, AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "../lib/supabase";
 import { JENIS_LAPORAN_MAP, KECAMATAN_PASAMAN, NAMA_BULAN, STATUS_LABELS } from "../lib/formSchemas";
@@ -30,6 +30,13 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const [faktaChecked, setFaktaChecked] = useState(false);
   const [catatanRevisi, setCatatanRevisi] = useState("");
   const [loading, setLoading] = useState(false);
+  const tableScrollRef = useRef(null);
+
+  const scrollTableBy = (offset) => {
+    if (tableScrollRef.current) {
+      tableScrollRef.current.scrollBy({ left: offset, behavior: "smooth" });
+    }
+  };
 
   const schema = JENIS_LAPORAN_MAP[jenis] || JENIS_LAPORAN_MAP.pengolahan_ikan;
   const isEdit = Boolean(existingLaporan);
@@ -310,7 +317,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       return;
     }
     if (nextStatus === "menunggu_koordinator") {
-      // Cek semua kolom bertanda required: true di setiap baris
       for (let i = 0; i < validRows.length; i += 1) {
         const missingCol = schema.columns.find(
           (col) => col.required && String(validRows[i][col.key] ?? "").trim() === ""
@@ -562,8 +568,8 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             </div>
           </div>
 
-          {canPenyuluhEdit && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {canPenyuluhEdit ? (
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -593,27 +599,51 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportExcel} className="hidden" />
                 </label>
               </div>
-              <p className="text-xs text-slate-500">Total: <b>{rows.length}</b> baris</p>
-            </div>
-          )}
+            ) : (
+              <div />
+            )}
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200">
+            <div className="flex items-center gap-1.5">
+              <span className="mr-1 text-xs text-slate-500">Total: <b>{rows.length}</b> baris</span>
+              <button
+                type="button"
+                onClick={() => scrollTableBy(-360)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" /> Kiri
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollTableBy(360)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100"
+              >
+                Kanan <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div
+            ref={tableScrollRef}
+            className="max-h-[54vh] overflow-auto rounded-2xl border border-slate-200 shadow-inner"
+          >
             <table className="w-full border-collapse text-left text-xs">
-              <thead className="bg-slate-100 text-[11px] font-extrabold uppercase text-slate-700">
+              <thead className="sticky top-0 z-20 bg-slate-100 text-[11px] font-extrabold uppercase text-slate-700 shadow-2xs">
                 <tr>
-                  <th className="w-10 border border-slate-300 px-2 py-2 text-center">No</th>
+                  <th className="sticky left-0 z-30 w-10 border border-slate-300 bg-slate-100 px-2 py-2 text-center">No</th>
                   {schema.columns.map((c) => (
-                    <th key={c.key} className="min-w-[145px] border border-slate-300 px-2.5 py-2">
+                    <th key={c.key} className="min-w-[145px] border border-slate-300 bg-slate-100 px-2.5 py-2">
                       {c.label}
                     </th>
                   ))}
-                  {canPenyuluhEdit && <th className="w-10 border border-slate-300 px-2 py-2 text-center">Hapus</th>}
+                  {canPenyuluhEdit && (
+                    <th className="w-10 border border-slate-300 bg-slate-100 px-2 py-2 text-center">Hapus</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r, rIdx) => (
                   <tr key={rIdx} className="hover:bg-slate-50">
-                    <td className="border border-slate-200 px-2 py-1.5 text-center font-mono font-bold text-slate-500">
+                    <td className="sticky left-0 z-10 border border-slate-200 bg-white px-2 py-1.5 text-center font-mono font-bold text-slate-500">
                       {rIdx + 1}
                     </td>
                     {schema.columns.map((c) => {
