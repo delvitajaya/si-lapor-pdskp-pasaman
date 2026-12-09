@@ -10,6 +10,7 @@ import {
   AlertCircle,
   FileDown,
   Fish,
+  UserCog,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "./lib/supabase";
@@ -20,6 +21,7 @@ import SignaturePadModal from "./components/SignaturePadModal";
 import AdminUsersPanel from "./components/AdminUsersPanel";
 import LaporanFormModal from "./components/LaporanFormModal";
 import RekapKabupatenBar from "./components/RekapKabupatenBar";
+import MyProfileModal from "./components/MyProfileModal";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -31,6 +33,7 @@ export default function App() {
   const [filterBulan, setFilterBulan] = useState(0);
   const [filterStatus, setFilterStatus] = useState("semua");
   const [ttdOpen, setTtdOpen] = useState(false);
+  const [myProfileOpen, setMyProfileOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedLaporan, setSelectedLaporan] = useState(null);
 
@@ -160,6 +163,13 @@ export default function App() {
                 {profile.ttd_url ? "TTD Elektronik Aktif" : "Atur Tanda Tangan"}
               </button>
             )}
+
+            <button
+              onClick={() => setMyProfileOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            >
+              <UserCog className="h-3.5 w-3.5 text-blue-700" /> Profil &amp; Sandi
+            </button>
 
             <button
               onClick={() => {
@@ -342,6 +352,13 @@ export default function App() {
         userId={profile.id}
         title={`Tanda Tangan Elektronik (${profile.nama_lengkap})`}
         onSaved={(url) => setProfile((prev) => ({ ...prev, ttd_url: url }))}
+      />
+
+      <MyProfileModal
+        open={myProfileOpen}
+        onClose={() => setMyProfileOpen(false)}
+        profile={profile}
+        onUpdated={() => loadAllData(session.user.id)}
       />
 
       <LaporanFormModal
