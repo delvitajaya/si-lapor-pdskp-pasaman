@@ -68,6 +68,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
 
       const { error: profErr } = await supabase.from("profiles").insert({
         id: authData.user.id,
+        email: email.trim(),
         nama_lengkap: nama.trim(),
         nip: nip.trim(),
         jabatan: jabatan.trim(),
