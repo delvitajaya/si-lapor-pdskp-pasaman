@@ -190,7 +190,7 @@ export default function App() {
               </div>
             )}
 
-            {["kabid", "superadmin"].includes(activeRole) && (
+            {["kabid", "staf_bidang", "superadmin"].includes(activeRole) && (
               <button
                 onClick={() => setTtdOpen(true)}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
