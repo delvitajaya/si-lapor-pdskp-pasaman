@@ -72,15 +72,18 @@ export default function App() {
     return <LoginPage onLoginSuccess={(u) => loadAllData(u.id)} />;
   }
 
-  if (!profile) {
+  if (!profile || profile.aktif === false) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
         <div className="max-w-md rounded-2xl border bg-white p-6 text-center shadow-md">
           <AlertCircle className="mx-auto h-10 w-10 text-amber-600" />
-          <h2 className="mt-3 text-lg font-extrabold text-slate-900">Profil Akun Belum Terdaftar</h2>
+          <h2 className="mt-3 text-lg font-extrabold text-slate-900">
+            {profile?.aktif === false ? "Akun Dinonaktifkan" : "Profil Akun Belum Terdaftar"}
+          </h2>
           <p className="mt-1 text-xs text-slate-600">
-            User ID Anda: <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">{session.user.id}</code>.
-            Hubungi Admin BIDANG PDSPKP untuk mengaktifkan peran Anda.
+            {profile?.aktif === false
+              ? "Akses akun Anda telah dinonaktifkan oleh Admin BIDANG PDSPKP Kabupaten Pasaman."
+              : `User ID Anda: ${session.user.id}. Hubungi Admin BIDANG PDSPKP Kabupaten Pasaman untuk mengaktifkan peran Anda.`}
           </p>
           <button
             onClick={() => supabase.auth.signOut()}
