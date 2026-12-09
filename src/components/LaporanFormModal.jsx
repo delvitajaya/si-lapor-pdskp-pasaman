@@ -157,6 +157,25 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const addRow = () => setRows((prev) => [...prev, {}]);
   const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [{}]));
 
+    const buildTemplateToken = () => {
+    const cleanKec = String(kecamatan || "").replace(/\s+/g, "").toUpperCase();
+    const colSig = schema.columns.map((c) => c.key).join(",");
+    const rawSig = `${jenis}|${bulan}|${tahun}|${cleanKec}|${colSig}`;
+    let hash = 0;
+    for (let i = 0; i < rawSig.length; i += 1) {
+      hash = (hash * 31 + rawSig.charCodeAt(i)) % 1048576;
+    }
+    const hexCode = hash.toString(16).toUpperCase().padStart(5, "0");
+    return `PDSPKP-${tahun}-${String(bulan).padStart(2, "0")}-${cleanKec}-${hexCode}`;
+  };
+
+  const updateCell = (rIdx, key, val) => {
+    setRows((prev) => prev.map((r, i) => (i === rIdx ? { ...r, [key]: val } : r)));
+  };
+
+  const addRow = () => setRows((prev) => [...prev, {}]);
+  const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [{}]));
+
   const handleDownloadTemplate = () => {
     const token = buildTemplateToken();
     const blnLabel = NAMA_BULAN.find((b) => b.value === Number(bulan))?.label || bulan;
@@ -220,7 +239,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         const topText = matrix.slice(0, 4).flat().join(" ");
 
         if (hiddenToken !== expectedToken || !topText.includes(expectedToken)) {
-          toast.error("DITOLAK! File Excel ini bukan template resmi untuk periode/kecamatan ini. Silakan unduh 'Template Excel' bulan ini!");
+          toast.error("DITOLAK! File Excel ini bukan template versi terbaru untuk periode/kecamatan ini. Silakan klik 'Template Excel' untuk mengunduh format terbaru!");
           e.target.value = "";
           return;
         }
@@ -245,14 +264,10 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
         const mapped = dataRows.map((arrRow) => {
           const obj = {};
-          schema.columns.forEach((col, cIdx) => {
+          schema.columns.forEach((col) => {
             const targetFull = col.label.trim().toLowerCase();
-            let colPos = headers.findIndex((h) => h.toLowerCase() === targetFull);
-            if (colPos === -1) {
-              const hasNoCol = headers[0]?.toLowerCase() === "no";
-              colPos = hasNoCol ? cIdx + 1 : cIdx;
-            }
-            let val = arrRow[colPos] ?? "";
+            const colPos = headers.findIndex((h) => h.toLowerCase() === targetFull);
+            let val = colPos !== -1 ? (arrRow[colPos] ?? "") : "";
             if (col.type === "phone") {
               const digits = String(val).replace(/[^\d+]/g, "");
               val = /^8\d{7,}$/.test(digits) ? `0${digits}` : digits || String(val).trim();
