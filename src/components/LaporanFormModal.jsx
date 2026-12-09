@@ -141,24 +141,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const buildTemplateToken = () => {
     const cleanKec = String(kecamatan || "").replace(/\s+/g, "").toUpperCase();
-    const rawSig = `${jenis}|${bulan}|${tahun}|${cleanKec}`;
-    let hash = 0;
-    for (let i = 0; i < rawSig.length; i += 1) {
-      hash = (hash * 31 + rawSig.charCodeAt(i)) % 1048576;
-    }
-    const hexCode = hash.toString(16).toUpperCase().padStart(5, "0");
-    return `PDSPKP-${tahun}-${String(bulan).padStart(2, "0")}-${cleanKec}-${hexCode}`;
-  };
-
-  const updateCell = (rIdx, key, val) => {
-    setRows((prev) => prev.map((r, i) => (i === rIdx ? { ...r, [key]: val } : r)));
-  };
-
-  const addRow = () => setRows((prev) => [...prev, {}]);
-  const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [{}]));
-
-    const buildTemplateToken = () => {
-    const cleanKec = String(kecamatan || "").replace(/\s+/g, "").toUpperCase();
     const colSig = schema.columns.map((c) => c.key).join(",");
     const rawSig = `${jenis}|${bulan}|${tahun}|${cleanKec}|${colSig}`;
     let hash = 0;
