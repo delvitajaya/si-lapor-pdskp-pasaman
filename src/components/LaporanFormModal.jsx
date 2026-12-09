@@ -42,15 +42,15 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const isEdit = Boolean(existingLaporan);
   const status = existingLaporan?.status || "draft";
 
-  const canPenyuluhEdit =
-    profile.role === "penyuluh" &&
-    (!existingLaporan || ["draft", "revisi_koordinator", "revisi_kabid"].includes(status));
+const canPenyuluhEdit =
+  ["penyuluh", "superadmin"].includes(profile.role) &&
+  (!existingLaporan || ["draft", "revisi_koordinator", "revisi_kabid"].includes(status));
 
-  const canKoordinatorVerify =
-    profile.role === "koordinator" && existingLaporan && status === "menunggu_koordinator";
+const canKoordinatorVerify =
+  ["koordinator", "superadmin"].includes(profile.role) && existingLaporan && status === "menunggu_koordinator";
 
-  const canKabidVerify =
-    profile.role === "kabid" && existingLaporan && ["menunggu_kabid", "menunggu_koordinator"].includes(status);
+const canKabidVerify =
+  ["kabid", "superadmin"].includes(profile.role) && existingLaporan && ["menunggu_kabid", "menunggu_koordinator"].includes(status);
 
   useEffect(() => {
     if (!open) return;
