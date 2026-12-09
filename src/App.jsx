@@ -55,6 +55,7 @@ export default function App() {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === "TOKEN_REFRESHED") return;
       setSession(s);
       if (s?.user?.id) {
         loadAllData(s.user.id);
