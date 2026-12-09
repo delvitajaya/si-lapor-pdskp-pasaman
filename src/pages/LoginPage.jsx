@@ -116,12 +116,12 @@ export default function LoginPage({ onLoginSuccess }) {
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
               <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                NIP atau Email Pengguna
+                User Name
               </label>
               <input
                 type="text"
                 required
-                placeholder="Contoh: 198404042010011018 atau nama@email.com"
+                placeholder="Masukan NIP atau email"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 className="mt-1 h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm font-medium focus:border-emerald-600 focus:outline-none"
