@@ -7,7 +7,6 @@ export default function KopSuratEditorCard() {
   const [kop, setKop] = useState({
     baris_1: "PEMERINTAH KABUPATEN PASAMAN",
     baris_2: "DINAS PERIKANAN DAN PANGAN",
-    baris_3: "BIDANG PENGOLAHAN DAN DAYA SAING PRODUK KELAUTAN DAN PERIKANAN (PDSPKP)",
     alamat: "Jl. Jenderal Sudirman, Lubuk Sikaping, Kabupaten Pasaman, Sumatera Barat 26318",
     kontak: "Email: diskanpangan@pasamankab.go.id | Website: www.pasamankab.go.id",
     logo_url: "",
@@ -37,7 +36,7 @@ export default function KopSuratEditorCard() {
       if (upErr) throw upErr;
       const { data: pub } = supabase.storage.from("ttd-pejabat").getPublicUrl(filePath);
       setKop((prev) => ({ ...prev, logo_url: pub.publicUrl }));
-      toast.success("Logo daerah berhasil diunggah! Klik 'Simpan Kop Surat' untuk menerapkan.");
+      toast.success("Logo daerah berhasil diunggah! Klik 'Simpan Pengaturan Kop Surat' untuk menerapkan.");
     } catch (err) {
       toast.error("Gagal mengunggah logo: " + err.message);
     } finally {
@@ -56,7 +55,7 @@ export default function KopSuratEditorCard() {
           id: 1,
           baris_1: kop.baris_1.trim(),
           baris_2: kop.baris_2.trim(),
-          baris_3: kop.baris_3.trim(),
+          baris_3: "",
           alamat: kop.alamat.trim(),
           kontak: kop.kontak.trim(),
           logo_url: kop.logo_url || null,
@@ -80,7 +79,7 @@ export default function KopSuratEditorCard() {
             Pengaturan Kop Surat Resmi PDF SKP (Dinamis Sewaktu-waktu)
           </h2>
           <p className="text-xs text-slate-600">
-            Ubah nama dinas, bidang, alamat, atau logo di sini jika terjadi penggabungan/pemisahan OPD.
+            Ubah nama dinas, alamat, atau logo di sini jika terjadi penggabungan/pemisahan OPD.
           </p>
         </div>
       </div>
@@ -105,15 +104,6 @@ export default function KopSuratEditorCard() {
               className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-extrabold"
             />
           </div>
-        </div>
-
-        <div>
-          <label className="font-bold text-slate-700">Baris 3 (Nama Bidang)</label>
-          <input
-            value={kop.baris_3}
-            onChange={(e) => setKop({ ...kop, baris_3: e.target.value })}
-            className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
-          />
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
