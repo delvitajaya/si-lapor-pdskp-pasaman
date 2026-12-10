@@ -42,16 +42,15 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const isEdit = Boolean(existingLaporan);
   const status = existingLaporan?.status || "draft";
 
-const canPenyuluhEdit =
-  ["penyuluh", "superadmin"].includes(profile.role) &&
-  (!existingLaporan || ["draft", "revisi_koordinator", "revisi_kabid"].includes(status));
+  const canPenyuluhEdit =
+    ["penyuluh", "superadmin"].includes(profile.role) &&
+    (!existingLaporan || ["draft", "revisi_koordinator", "revisi_kabid"].includes(status));
 
-const canKoordinatorVerify =
-  ["koordinator", "superadmin"].includes(profile.role) && existingLaporan && status === "menunggu_koordinator";
+  const canKoordinatorVerify =
+    ["koordinator", "superadmin"].includes(profile.role) && existingLaporan && status === "menunggu_koordinator";
 
-const canKabidVerify =
-  ["kabid", "superadmin"].includes(profile.role) && existingLaporan && ["menunggu_kabid", "menunggu_koordinator"].includes(status);
-
+  const canKabidVerify =
+    ["kabid", "superadmin"].includes(profile.role) && existingLaporan && ["menunggu_kabid", "menunggu_koordinator"].includes(status);
   useEffect(() => {
     if (!open) return;
     setFaktaChecked(false);
@@ -121,7 +120,6 @@ const canKabidVerify =
   }, [open, jenis, kecamatan, bulan, tahun, existingLaporan]);
 
   if (!open) return null;
-
   const similarityPct = (() => {
     const cleanCur = rows.filter((r) =>
       schema.columns
@@ -147,6 +145,14 @@ const canKabidVerify =
     });
     return Math.round((exactMatch / cleanCur.length) * 100);
   })();
+
+  const makeEmptyRow = (targetSchema = schema) => {
+    const row = {};
+    if (targetSchema.columns.some((c) => c.key === "ppl_nagari") && profile?.nama_lengkap) {
+      row.ppl_nagari = profile.nama_lengkap;
+    }
+    return row;
+  };
 
   const handleCopyMasterOnly = () => {
     if (!prevRows.length) {
@@ -181,9 +187,8 @@ const canKabidVerify =
     setRows((prev) => prev.map((r, i) => (i === rIdx ? { ...r, [key]: val } : r)));
   };
 
-  const addRow = () => setRows((prev) => [...prev, {}]);
-  const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [{}]));
-
+  const addRow = () => setRows((prev) => [...prev, makeEmptyRow()]);
+  const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [makeEmptyRow()]));
   const handleDownloadTemplate = () => {
     const token = buildTemplateToken();
     const blnLabel = NAMA_BULAN.find((b) => b.value === Number(bulan))?.label || bulan;
@@ -196,6 +201,7 @@ const canKabidVerify =
           [
             1,
             ...editableCols.map((col) => {
+              if (col.key === "ppl_nagari") return profile?.nama_lengkap || "";
               if (col.type === "phone") return "081200000000";
               if (col.type === "number") return 0;
               if (col.type === "select") return col.options?.[0] || "";
@@ -236,7 +242,6 @@ const canKabidVerify =
     XLSX.writeFile(wb, `TEMPLATE_${jenis.toUpperCase()}_${kecamatan}_${blnLabel}_${tahun}_${token.slice(-5)}.xlsx`);
     toast.success(`Template unik periode ${blnLabel} ${tahun} (${token}) berhasil diunduh!`);
   };
-
   const handleImportExcel = (e) => {
     const file = e.target.files?.item(0);
     if (!file) return;
@@ -311,17 +316,22 @@ const canKabidVerify =
               const exact = (col.options || []).find((o) => o.toLowerCase() === lower);
               if (exact) {
                 val = exact;
-              } else if (lower.includes("tawar")) {
-                val = "Ikan Air Tawar";
-              } else if (lower.includes("laut") || lower.includes("asin")) {
-                val = "Ikan Air Asin/Laut";
-              } else if (lower.includes("kering")) {
-                val = "Kering";
+              } else if (col.key === "kelompok_komoditas") {
+                if (lower.includes("tawar")) val = "Ikan Air Tawar";
+                else if (lower.includes("laut") || lower.includes("asin")) val = "Ikan Air Asin/Laut";
+                else if (lower.includes("kering")) val = "Kering";
+                else val = "";
               } else {
-                val = "";
+                const partial = (col.options || []).find(
+                  (o) => lower !== "" && (o.toLowerCase().includes(lower) || lower.includes(o.toLowerCase()))
+                );
+                val = partial || "";
               }
             } else {
               val = String(val ?? "").trim();
+              if (col.key === "ppl_nagari" && !val && profile?.nama_lengkap) {
+                val = profile.nama_lengkap;
+              }
             }
             obj[col.key] = val;
           });
@@ -341,7 +351,6 @@ const canKabidVerify =
     };
     reader.readAsBinaryString(file);
   };
-
   const saveLaporan = async (nextStatus) => {
     const validRows = schema.fixedJenisIkan
       ? rows.map((r, i) => ({ ...r, jenis_ikan: schema.fixedJenisIkan[i] }))
@@ -361,7 +370,7 @@ const canKabidVerify =
           return;
         }
       }
-      if (!profile.koordinator_id) {
+      if (!profile.koordinator_id && profile.role !== "superadmin") {
         toast.error("Akun Anda belum dihubungkan ke Koordinator Penyuluh oleh Admin Bidang.");
         return;
       }
@@ -376,7 +385,7 @@ const canKabidVerify =
       let lapId = existingLaporan?.id;
       const payload = {
         penyuluh_id: existingLaporan?.penyuluh_id || profile.id,
-        koordinator_id: existingLaporan?.koordinator_id || profile.koordinator_id,
+        koordinator_id: existingLaporan?.koordinator_id || profile.koordinator_id || null,
         jenis_laporan: jenis,
         bulan: Number(bulan),
         tahun: Number(tahun),
@@ -417,7 +426,6 @@ const canKabidVerify =
       setLoading(false);
     }
   };
-
   const handleVerifikasi = async (actionType) => {
     setLoading(true);
     try {
@@ -481,7 +489,9 @@ const canKabidVerify =
   const handleDownloadPdf = async () => {
     const penyuluh = profiles.find((p) => p.id === (existingLaporan?.penyuluh_id || profile.id));
     const koordinator = profiles.find((p) => p.id === (existingLaporan?.koordinator_id || profile.koordinator_id));
-    const kabid = profiles.find((p) => p.id === existingLaporan?.kabid_id) || profiles.find((p) => p.role === "kabid");
+    const kabid =
+      profiles.find((p) => p.id === existingLaporan?.kabid_id) ||
+      profiles.find((p) => p.role === "kabid" || p.role === "superadmin");
     await generateSkpPdf({
       laporan: existingLaporan || {
         jenis_laporan: jenis,
@@ -498,7 +508,6 @@ const canKabidVerify =
   };
 
   const stInfo = STATUS_LABELS[status] || STATUS_LABELS.draft;
-
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-xs">
       <div className="flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
@@ -546,7 +555,7 @@ const canKabidVerify =
 
           <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-4">
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-bold uppercase text-slate-500">Jenis Laporan Bulanan</label>
+              <label className="text-[11px] font-bold uppercase text-slate-500">Jenis Laporan Bulanan (7 Modul)</label>
               <select
                 disabled={!canPenyuluhEdit || isEdit}
                 value={jenis}
@@ -557,7 +566,7 @@ const canKabidVerify =
                   if (nextSchema?.fixedJenisIkan) {
                     setRows(nextSchema.fixedJenisIkan.map((ikan) => ({ jenis_ikan: ikan })));
                   } else {
-                    setRows([{}]);
+                    setRows([makeEmptyRow(nextSchema)]);
                   }
                 }}
                 className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold"
@@ -664,7 +673,6 @@ const canKabidVerify =
               </button>
             </div>
           </div>
-
           <div
             ref={tableScrollRef}
             className="max-h-[54vh] overflow-auto rounded-2xl border border-slate-200 shadow-inner"
@@ -685,7 +693,7 @@ const canKabidVerify =
               </thead>
               <tbody>
                 {rows.map((r, rIdx) => (
-                  <tr key={rIdx} className="hover:bg-slate-50">
+                  <tr key={rIdx} className="odd:bg-white even:bg-slate-50/60 hover:bg-emerald-50/40">
                     <td className="sticky left-0 z-10 border border-slate-200 bg-white px-2 py-1.5 text-center font-mono font-bold text-slate-500">
                       {rIdx + 1}
                     </td>
@@ -699,7 +707,7 @@ const canKabidVerify =
                       return (
                         <td key={c.key} className="border border-slate-200 p-1 align-top">
                           {c.fixed ? (
-                            <span className="block rounded-lg bg-slate-50 px-2.5 py-1.5 font-extrabold text-slate-900">
+                            <span className="block rounded-lg bg-slate-100 px-2.5 py-1.5 font-extrabold text-slate-900">
                               {String(rawVal || "-")}
                             </span>
                           ) : c.type === "computed_sum" ? (
