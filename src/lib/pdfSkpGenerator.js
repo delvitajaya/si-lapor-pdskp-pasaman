@@ -72,29 +72,37 @@ async function drawOfficialKop(doc, kop) {
   const pageW = doc.internal.pageSize.getWidth();
   const logoImg = await urlToDataUrl(kop.logo_url);
   if (logoImg) {
-    doc.addImage(logoImg, "PNG", 16, 10, 17, 20);
+    doc.addImage(logoImg, "PNG", 16, 10, 18, 22);
   }
   const centerX = logoImg ? pageW / 2 + 6 : pageW / 2;
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11.5);
-  doc.text(String(kop.baris_1 || "").toUpperCase(), centerX, 15, { align: "center" });
+  doc.text(String(kop.baris_1 || "").toUpperCase(), centerX, 14.5, { align: "center" });
 
   doc.setFontSize(13.5);
-  doc.text(String(kop.baris_2 || "").toUpperCase(), centerX, 20.8, { align: "center" });
+  doc.text(String(kop.baris_2 || "").toUpperCase(), centerX, 20.2, { align: "center" });
 
-  doc.setFont("helvetica", "normal");
+  doc.setFont("helvetica", "italic");
   doc.setFontSize(8);
-  const subLine = [kop.alamat, kop.kontak].filter(Boolean).join(" • ");
-  doc.text(subLine, centerX, 25.8, { align: "center" });
+  let nextY = 24.8;
+  if (kop.alamat) {
+    doc.text(String(kop.alamat), centerX, nextY, { align: "center" });
+    nextY += 3.8;
+  }
+  if (kop.kontak) {
+    doc.text(String(kop.kontak), centerX, nextY, { align: "center" });
+    nextY += 3.5;
+  }
 
+  const lineY = Math.max(nextY, 32);
   doc.setDrawColor(15, 23, 42);
   doc.setLineWidth(0.7);
-  doc.line(14, 29.5, pageW - 14, 29.5);
+  doc.line(14, lineY, pageW - 14, lineY);
   doc.setLineWidth(0.2);
-  doc.line(14, 30.5, pageW - 14, 30.5);
+  doc.line(14, lineY + 1, pageW - 14, lineY + 1);
 
-  return 36.5;
+  return lineY + 7;
 }
 
 export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, kabid }) {
