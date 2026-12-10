@@ -12,6 +12,10 @@ import {
   Fish,
   UserCog,
   Shield,
+  Sparkles,
+  FileSpreadsheet,
+  BadgeCheck,
+  Printer,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "./lib/supabase";
@@ -32,6 +36,7 @@ export default function App() {
   const [laporanList, setLaporanList] = useState([]);
   const [tab, setTab] = useState("laporan");
   const [simRole, setSimRole] = useState("superadmin");
+  const [filterJenis, setFilterJenis] = useState("semua");
   const [filterBulan, setFilterBulan] = useState(0);
   const [filterStatus, setFilterStatus] = useState("semua");
   const [ttdOpen, setTtdOpen] = useState(false);
@@ -78,8 +83,11 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-900 text-white">
-        <p className="animate-pulse text-sm font-bold">Memuat SI-LAPOR BIDANG PDSPKP Kabupaten Pasaman...</p>
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-emerald-950 text-white">
+        <div className="text-center">
+          <Fish className="mx-auto h-10 w-10 animate-bounce text-emerald-400" />
+          <p className="mt-3 text-sm font-extrabold tracking-wide">Memuat SI-LAPOR BIDANG PDSPKP Kabupaten Pasaman...</p>
+        </div>
       </div>
     );
   }
@@ -91,19 +99,19 @@ export default function App() {
   if (!profile || profile.aktif === false) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-        <div className="max-w-md rounded-2xl border bg-white p-6 text-center shadow-md">
-          <AlertCircle className="mx-auto h-10 w-10 text-amber-600" />
+        <div className="max-w-md rounded-3xl border bg-white p-7 text-center shadow-lg">
+          <AlertCircle className="mx-auto h-11 w-11 text-amber-600" />
           <h2 className="mt-3 text-lg font-extrabold text-slate-900">
             {profile?.aktif === false ? "Akun Belum Diaktifkan / Nonaktif" : "Profil Akun Belum Terdaftar"}
           </h2>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
             {profile?.aktif === false
               ? "Akun Anda sedang menunggu persetujuan aktivasi atau telah dinonaktifkan oleh Admin BIDANG PDSPKP Kabupaten Pasaman."
               : `User ID Anda: ${session.user.id}. Hubungi Admin BIDANG PDSPKP Kabupaten Pasaman untuk mengaktifkan peran Anda.`}
           </p>
           <button
             onClick={() => supabase.auth.signOut()}
-            className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white"
+            className="mt-5 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-extrabold text-white"
           >
             Keluar
           </button>
@@ -117,6 +125,7 @@ export default function App() {
   const effectiveProfile = { ...profile, role: activeRole };
 
   const filteredLaporan = laporanList.filter((l) => {
+    if (filterJenis !== "semua" && l.jenis_laporan !== filterJenis) return false;
     if (filterBulan !== 0 && Number(l.bulan) !== filterBulan) return false;
     if (filterStatus !== "semua" && l.status !== filterStatus) return false;
     return true;
@@ -154,11 +163,11 @@ export default function App() {
     });
   };
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md sm:px-8">
+    <div className="min-h-screen bg-slate-50/90">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-2xs backdrop-blur-md sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-xs">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-sm">
               <Fish className="h-6 w-6" />
             </div>
             <div>
@@ -167,7 +176,9 @@ export default function App() {
               </h1>
               <p className="text-xs text-slate-500">
                 {profile.nama_lengkap} ·{" "}
-                <span className="font-extrabold uppercase text-emerald-700">{profile.role}</span>
+                <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 font-extrabold uppercase text-emerald-700">
+                  {profile.role.replace("_", " ")}
+                </span>
               </p>
             </div>
           </div>
@@ -186,11 +197,12 @@ export default function App() {
                   <option value="penyuluh">1. Penyuluh</option>
                   <option value="koordinator">2. Koordinator</option>
                   <option value="kabid">3. Kabid</option>
+                  <option value="staf_bidang">4. Staf Bidang</option>
                 </select>
               </div>
             )}
 
-            {["kabid", "staf_bidang", "superadmin"].includes(activeRole) && (
+            {["kabid", "superadmin"].includes(activeRole) && (
               <button
                 onClick={() => setTtdOpen(true)}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
@@ -225,29 +237,88 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
-        <div className="mb-6 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-            <p className="text-xs font-bold uppercase text-slate-500">Total Laporan Terdata</p>
-            <p className="mt-1 font-mono text-2xl font-extrabold text-slate-900">{stats.total}</p>
+        <div className="mb-6 rounded-3xl border border-emerald-200/80 bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 p-5 text-white shadow-md">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-amber-300" />
+              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-200">
+                Panduan Singkat Penggunaan SI-LAPOR PDSPKP
+              </span>
+            </div>
+            <span className="rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold text-emerald-100">
+              7 Modul Resmi • Bukti Dukung SKP Digital
+            </span>
           </div>
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 shadow-2xs">
-            <p className="text-xs font-bold uppercase text-amber-800">
-              {activeRole === "penyuluh" ? "Status Berjalan" : "Menunggu Verifikasi Anda"}
-            </p>
-            <p className="mt-1 font-mono text-2xl font-extrabold text-amber-900">{stats.menunggu}</p>
-          </div>
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 shadow-2xs">
-            <p className="text-xs font-bold uppercase text-emerald-800">Sah &amp; Siap Bukti SKP</p>
-            <p className="mt-1 font-mono text-2xl font-extrabold text-emerald-900">{stats.sah}</p>
+
+          <div className="mt-3.5 grid gap-2.5 sm:grid-cols-4">
+            <div className="flex items-start gap-2.5 rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-xs font-extrabold text-slate-950">1</span>
+              <div>
+                <p className="text-xs font-extrabold">Pilih Modul Laporan</p>
+                <p className="mt-0.5 text-[11px] text-emerald-100/90">Klik Buat Laporan &amp; pilih 1 dari 7 jenis laporan bulanan.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
+              <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+              <div>
+                <p className="text-xs font-extrabold">Isi / Import Excel</p>
+                <p className="mt-0.5 text-[11px] text-emerald-100/90">Ketik langsung atau unggah Template Excel resmi bulan ini.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
+              <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-sky-300" />
+              <div>
+                <p className="text-xs font-extrabold">Verifikasi Berjenjang</p>
+                <p className="mt-0.5 text-[11px] text-emerald-100/90">Diperiksa Koordinator lalu disahkan &amp; TTD Kepala Bidang.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
+              <Printer className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
+              <div>
+                <p className="text-xs font-extrabold">Cetak Bukti SKP</p>
+                <p className="mt-0.5 text-[11px] text-emerald-100/90">Unduh PDF SKP bertanda tangan &amp; QR Code sah.</p>
+              </div>
+            </div>
           </div>
         </div>
 
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <div>
+              <p className="text-xs font-bold uppercase text-slate-500">Total Laporan Terdata</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-slate-900">{stats.total}</p>
+            </div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
+              <FileText className="h-5 w-5" />
+            </div>
+          </div>
+          <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-2xs">
+            <div>
+              <p className="text-xs font-bold uppercase text-amber-800">
+                {activeRole === "penyuluh" ? "Status Berjalan" : "Menunggu Verifikasi"}
+              </p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-amber-900">{stats.menunggu}</p>
+            </div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+              <Clock className="h-5 w-5" />
+            </div>
+          </div>
+          <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-2xs">
+            <div>
+              <p className="text-xs font-bold uppercase text-emerald-800">Sah &amp; Siap Bukti SKP</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-emerald-900">{stats.sah}</p>
+            </div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+          </div>
+        </div>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setTab("laporan")}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-colors ${
-                tab === "laporan" ? "bg-slate-900 text-white" : "border border-slate-300 bg-white text-slate-700"
+                tab === "laporan" ? "bg-slate-900 text-white shadow-xs" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
               }`}
             >
               <FileText className="h-4 w-4" /> Daftar Laporan Bulanan
@@ -256,10 +327,10 @@ export default function App() {
               <button
                 onClick={() => setTab("users")}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-colors ${
-                  tab === "users" ? "bg-slate-900 text-white" : "border border-slate-300 bg-white text-slate-700"
+                  tab === "users" ? "bg-slate-900 text-white shadow-xs" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                 }`}
               >
-                <Users className="h-4 w-4" /> Kelola Akun Penyuluh &amp; Koordinator
+                <Users className="h-4 w-4" /> Kelola Akun Penyuluh, Staf &amp; Koordinator
               </button>
             )}
           </div>
@@ -276,20 +347,32 @@ export default function App() {
             </button>
           )}
         </div>
+
         {tab === "users" && ["kabid", "superadmin"].includes(profile.role) ? (
           <AdminUsersPanel currentProfile={profile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
         ) : (
           <>
-            {["kabid", "superadmin"].includes(activeRole) && (
+            {["kabid", "staf_bidang", "superadmin"].includes(activeRole) && (
               <RekapKabupatenBar
                 laporanList={laporanList}
-                kabid={profile}
+                kabid={effectiveProfile}
                 onReload={() => loadAllData(session.user.id)}
                 onOpenTtd={() => setTtdOpen(true)}
               />
             )}
             <div className="space-y-4">
-              <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+              <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+                <select
+                  value={filterJenis}
+                  onChange={(e) => setFilterJenis(e.target.value)}
+                  className="h-9 min-w-[210px] flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-extrabold text-slate-800"
+                >
+                  <option value="semua">Semua Jenis Laporan (7 Modul)</option>
+                  {Object.values(JENIS_LAPORAN_MAP).map((j) => (
+                    <option key={j.kode} value={j.kode}>{j.label}</option>
+                  ))}
+                </select>
+
                 <select
                   value={filterBulan}
                   onChange={(e) => setFilterBulan(Number(e.target.value))}
@@ -313,8 +396,8 @@ export default function App() {
                 </select>
               </div>
               {!filteredLaporan.length ? (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center text-xs text-slate-500">
-                  Belum ada laporan bulanan pada filter ini.
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center text-xs text-slate-500">
+                  Belum ada laporan bulanan yang sesuai dengan filter pilihan Anda.
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -327,7 +410,7 @@ export default function App() {
                     return (
                       <div
                         key={lap.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-shadow hover:shadow-sm"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-all hover:border-emerald-300 hover:shadow-sm"
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -353,7 +436,7 @@ export default function App() {
                           {lap.status === "disetujui_final" && (
                             <button
                               onClick={() => quickPrintSkp(lap)}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-800"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-800"
                             >
                               <FileDown className="h-3.5 w-3.5" /> PDF SKP
                             </button>
