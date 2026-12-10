@@ -28,10 +28,20 @@ export const NAMA_BULAN = [
   { value: 12, label: "DESEMBER" },
 ];
 
+export const STATUS_LABELS = {
+  draft: { label: "Draft Penyuluh", badge: "bg-slate-100 text-slate-700 border-slate-300" },
+  menunggu_koordinator: { label: "Menunggu Verifikasi Koordinator", badge: "bg-amber-100 text-amber-900 border-amber-300" },
+  revisi_koordinator: { label: "Dikembalikan Koordinator (Revisi)", badge: "bg-rose-100 text-rose-800 border-rose-300" },
+  menunggu_kabid: { label: "Menunggu Validasi Kabid", badge: "bg-blue-100 text-blue-900 border-blue-300" },
+  revisi_kabid: { label: "Dikembalikan Kabid (Revisi)", badge: "bg-rose-100 text-rose-800 border-rose-300" },
+  disetujui_final: { label: "SAH • Disetujui & TTD Kabid (Siap SKP)", badge: "bg-emerald-100 text-emerald-900 border-emerald-300" },
+};
+
 export const JENIS_LAPORAN_MAP = {
   pengolahan_ikan: {
     kode: "pengolahan_ikan",
     label: "Data Pengolahan Ikan (UPI / Poklahsar)",
+    deskripsi: "Produksi olahan ikan, jenis & jumlah bahan baku, pekerja, harga beli/jual",
     judulPdf: "DATA INFORMASI PRODUKSI OLAHAN IKAN",
     subjudulPdf: "BIDANG PDSPKP",
     columns: [
@@ -49,9 +59,11 @@ export const JENIS_LAPORAN_MAP = {
       { key: "harga_jual", label: "Harga Jual", type: "number", format: "rp_kg_space" },
     ],
   },
+
   pasar_ikan: {
     kode: "pasar_ikan",
     label: "Data Informasi Pasar & Harga Ikan",
+    deskripsi: "Pantauan harga rata-rata, volume terjual, asal ikan & hari pasar",
     judulPdf: "DATA INFORMASI PASAR",
     subjudulPdf: "DINAS PERIKANAN DAN PANGAN",
     columns: [
@@ -74,6 +86,7 @@ export const JENIS_LAPORAN_MAP = {
   aki: {
     kode: "aki",
     label: "Data Angka Konsumsi Ikan (AKI)",
+    deskripsi: "Konsumsi ikan SPPG, Lapas, Lembaga Pendidikan, PMM 1 & Rumah Sakit",
     judulPdf: "DATA KONSUMSI IKAN MASYARAKAT",
     subjudulPdf: "BIDANG PDSPKP",
     fixedJenisIkan: [
@@ -113,72 +126,93 @@ export const JENIS_LAPORAN_MAP = {
       },
     ],
   },
+
+  pokdakan: {
+    kode: "pokdakan",
+    label: "Data Kelompok Budidaya & Pengolahan Ikan",
+    deskripsi: "Direktori Pokdakan, UPR, UPI, ketua/pemilik, nagari & status KUSUKA",
+    judulPdf: "DATA KELOMPOK BUDIDAYA PERIKANAN DAN PENGOLAHAN IKAN",
+    subjudulPdf: "DI KABUPATEN PASAMAN",
+    columns: [
+      { key: "nama_kelompok", label: "Nama Kelompok", type: "text", required: true },
+      {
+        key: "jenis_kegiatan",
+        label: "Jenis Kegiatan",
+        type: "select",
+        options: ["PEMBUDIDAYAAN IKAN", "PEMBENIHAN IKAN", "PENGOLAHAN IKAN"],
+      },
+      { key: "nama_ketua", label: "Nama Ketua (Pemilik) dan Anggota", type: "text" },
+      {
+        key: "status_jabatan",
+        label: "Status",
+        type: "select",
+        options: ["KETUA/PEMILIK", "ANGGOTA"],
+      },
+      { key: "nagari", label: "Nagari", type: "text" },
+      { key: "alamat", label: "Alamat", type: "text" },
+      {
+        key: "kusuka",
+        label: "Telah Memiliki KUSUKA",
+        type: "select",
+        options: ["SUDAH", "BELUM"],
+      },
+    ],
+  },
+
   pedagang_ikan: {
     kode: "pedagang_ikan",
     label: "Daftar Nama Pedagang Ikan",
-    judulPdf: "DAFTAR NAMA PEDAGANG PEMASAR IKAN",
-    subjudulPdf: "BIDANG PDSPKP",
+    deskripsi: "Data pedagang ikan pengumpul/pengecer, alamat, jenis ikan & PPL Nagari",
+    judulPdf: "DAFTAR NAMA PEDAGANG IKAN",
+    subjudulPdf: "DI KABUPATEN PASAMAN",
     columns: [
-      { key: "nama_pedagang", label: "Nama Pedagang", type: "text", required: true },
-      { key: "alamat_pasar", label: "Lokasi Pasar / Nagari", type: "text", required: true },
-      { key: "no_telp", label: "No. HP / WA", type: "text" },
-      { key: "jenis_dagangan", label: "Jenis Ikan Dijual", type: "text" },
-      { key: "kapasitas_kg", label: "Kapasitas Jual (kg/hari)", type: "number", sum: true },
-      { key: "status_izin", label: "Status TDUP / KUSUKA", type: "text" },
-    ],
-  },
-  pokdakan: {
-    kode: "pokdakan",
-    label: "Data Bulanan Pokdakan",
-    judulPdf: "LAPORAN BULANAN KELOMPOK PEMBUDIDAYA IKAN (POKDAKAN)",
-    subjudulPdf: "BIDANG PERIKANAN BUDIDAYA & PDSKP",
-    columns: [
-      { key: "nama_pokdakan", label: "Nama Pokdakan", type: "text", required: true },
-      { key: "nama_ketua", label: "Nama Ketua", type: "text", required: true },
-      { key: "nagari", label: "Nagari / Jorong", type: "text" },
-      { key: "jumlah_anggota", label: "Jumlah Anggota (org)", type: "number", sum: true },
-      { key: "komoditas", label: "Komoditas Budidaya", type: "text" },
-      { key: "luas_lahan_m2", label: "Luas Kolam (m2)", type: "number", sum: true },
-      { key: "produksi_kg", label: "Produksi Panen (kg/bln)", type: "number", sum: true },
-      { key: "nilai_produksi", label: "Nilai Produksi (Rp)", type: "number", sum: true },
+      { key: "nama_pedagang", label: "Nama", type: "text", required: true },
+      { key: "alamat", label: "Alamat", type: "text" },
+      { key: "jenis_ikan_dijual", label: "Jenis Ikan yang Dijual", type: "text" },
+      { key: "ppl_nagari", label: "PPL Nagari", type: "text" },
     ],
   },
   upr: {
     kode: "upr",
-    label: "Data Unit Pembenihan Rakyat (UPR)",
-    judulPdf: "LAPORAN BULANAN UNIT PEMBENIHAN RAKYAT (UPR)",
-    subjudulPdf: "BIDANG PERIKANAN BUDIDAYA & PDSKP",
+    label: "Data Informasi UPR (Pembenihan Rakyat)",
+    deskripsi: "Profil UPR, luas lahan, induk jantan/betina, sertifikat SKA & kapasitas benih",
+    judulPdf: "DATA INFORMASI UPR",
+    subjudulPdf: "DINAS PERIKANAN DAN PANGAN KABUPATEN PASAMAN",
     columns: [
       { key: "nama_upr", label: "Nama UPR", type: "text", required: true },
-      { key: "nama_pemilik", label: "Nama Pemilik / Ketua", type: "text", required: true },
-      { key: "nagari", label: "Nagari / Jorong", type: "text" },
-      { key: "komoditas_benih", label: "Jenis Benih Ikan", type: "text" },
-      { key: "jumlah_induk", label: "Jumlah Induk (ekor)", type: "number", sum: true },
-      { key: "produksi_benih", label: "Produksi Benih (ekor/bln)", type: "number", sum: true },
-      { key: "harga_benih", label: "Harga Benih (Rp/ekor)", type: "number" },
+      { key: "nagari", label: "Nagari", type: "text" },
+      { key: "tahun_berdiri", label: "Tahun Berdiri", type: "text" },
+      { key: "luas_lahan", label: "Luas Lahan UPR", type: "text" },
+      { key: "jenis_ikan", label: "Jenis Ikan", type: "text" },
+      { key: "induk_jantan", label: "Jumlah Induk Jantan", type: "text" },
+      { key: "ska_jantan", label: "Induk Jantan Memiliki SKA (Ya/Tidak)", type: "select", options: ["Ya", "Tidak"] },
+      { key: "tahun_ska_jantan", label: "Tahun Penerimaan SKA (Jantan)", type: "text" },
+      { key: "lembaga_ska_jantan", label: "Lembaga Penerbit SKA (Jantan)", type: "text" },
+      { key: "induk_betina", label: "Jumlah Induk Betina", type: "text" },
+      { key: "ska_betina", label: "Induk Betina Memiliki SKA (Ya/Tidak)", type: "select", options: ["Ya", "Tidak"] },
+      { key: "tahun_ska_betina", label: "Tahun Penerimaan SKA (Betina)", type: "text" },
+      { key: "lembaga_ska_betina", label: "Lembaga Penerbit SKA (Betina)", type: "text" },
+      { key: "kapasitas_produksi", label: "Kapasitas Produksi (ekor/bln)", type: "text" },
+      { key: "daerah_pemasaran", label: "Daerah Pemasaran", type: "text" },
+      { key: "pelatihan", label: "Pelatihan yang Pernah Diikuti", type: "text" },
+      { key: "jenis_bantuan", label: "Jenis Bantuan yang Pernah Diterima", type: "text" },
+      { key: "ppl_nagari", label: "PPL Nagari", type: "text" },
     ],
   },
-  hama_penyakit: {
-    kode: "hama_penyakit",
-    label: "Form Hama & Penyakit Ikan",
-    judulPdf: "LAPORAN PEMANTAUAN HAMA DAN PENYAKIT IKAN",
-    subjudulPdf: "BIDANG PERIKANAN BUDIDAYA & PDSKP",
-    columns: [
-      { key: "nama_kelompok", label: "Nama Pokdakan / UPR", type: "text", required: true },
-      { key: "nagari", label: "Nagari / Lokasi", type: "text" },
-      { key: "komoditas", label: "Jenis Ikan Terserang", type: "text" },
-      { key: "gejala_penyakit", label: "Gejala / Jenis Penyakit", type: "text" },
-      { key: "jumlah_kematian", label: "Estimasi Kematian (ekor/kg)", type: "number", sum: true },
-      { key: "tindakan", label: "Penanganan / Obat Diberikan", type: "text" },
-    ],
-  },
-};
 
-export const STATUS_LABELS = {
-  draft: { label: "Draft Penyuluh", badge: "bg-slate-100 text-slate-700 border-slate-300" },
-  menunggu_koordinator: { label: "Menunggu Verifikasi Koordinator", badge: "bg-amber-100 text-amber-800 border-amber-300" },
-  revisi_koordinator: { label: "Perlu Revisi (Catatan Koordinator)", badge: "bg-rose-100 text-rose-800 border-rose-300" },
-  menunggu_kabid: { label: "Terverifikasi Koordinator • Menunggu TTD Kabid", badge: "bg-blue-100 text-blue-800 border-blue-300" },
-  revisi_kabid: { label: "Perlu Revisi (Catatan Kabid)", badge: "bg-rose-100 text-rose-800 border-rose-300" },
-  disetujui_final: { label: "SAH & DITANDATANGANI KABID (SIAP SKP)", badge: "bg-emerald-100 text-emerald-800 border-emerald-300" },
+  toke_cold_storage: {
+    kode: "toke_cold_storage",
+    label: "Data Ketersediaan Stok Ikan (Toke & Cold Storage)",
+    deskripsi: "Stok ikan perusahaan/toke, kapasitas, produksi ton/bln & harga jual",
+    judulPdf: "DATA KETERSEDIAAN STOK IKAN KABUPATEN PASAMAN",
+    subjudulPdf: "BIDANG PDSPKP",
+    columns: [
+      { key: "nama_toke", label: "Nama Perusahaan/Toke", type: "text", required: true },
+      { key: "jenis_ikan", label: "Jenis Ikan", type: "text" },
+      { key: "kapasitas_ton", label: "Kapasitas (Ton)", type: "text" },
+      { key: "produksi_ton_bln", label: "Produksi (Ton/bln)", type: "text" },
+      { key: "harga_jual_ikan", label: "Harga Jual Ikan (Rp/Kg)", type: "text" },
+      { key: "ppl_nagari", label: "PPL Nagari", type: "text" },
+    ],
+  },
 };
