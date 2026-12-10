@@ -3,6 +3,7 @@ import { UserPlus, Users, Loader2, CheckCircle2, MapPin, UserCog, Save, Pencil, 
 import { toast } from "sonner";
 import { createProvisionClient, supabase } from "../lib/supabase";
 import { KECAMATAN_PASAMAN } from "../lib/formSchemas";
+import KopSuratEditorCard from "./KopSuratEditorCard";
 
 export default function AdminUsersPanel({ currentProfile, profiles, onReload }) {
   const [myNama, setMyNama] = useState(currentProfile?.nama_lengkap || "");
@@ -136,6 +137,8 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
   };
   return (
     <div className="space-y-6">
+      <KopSuratEditorCard />
+
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-xs">
         <div className="flex items-center gap-2 border-b border-emerald-200/80 pb-3">
           <UserCog className="h-5 w-5 text-emerald-700" />
