@@ -3,6 +3,25 @@ import autoTable from "jspdf-autotable";
 import QRCode from "qrcode";
 import * as XLSX from "xlsx";
 import { JENIS_LAPORAN_MAP, NAMA_BULAN } from "./formSchemas";
+import { supabase } from "./supabase";
+
+const DEFAULT_KOP = {
+  baris_1: "PEMERINTAH KABUPATEN PASAMAN",
+  baris_2: "DINAS PERIKANAN DAN PANGAN",
+  baris_3: "BIDANG PENGOLAHAN DAN DAYA SAING PRODUK KELAUTAN DAN PERIKANAN (PDSPKP)",
+  alamat: "Jl. Jenderal Sudirman, Lubuk Sikaping, Kabupaten Pasaman, Sumatera Barat 26318",
+  kontak: "Email: diskanpangan@pasamankab.go.id | Website: www.pasamankab.go.id",
+  logo_url: "",
+};
+
+async function fetchKopSettings() {
+  try {
+    const { data } = await supabase.from("app_settings").select("*").eq("id", 1).single();
+    return data ? { ...DEFAULT_KOP, ...data } : DEFAULT_KOP;
+  } catch {
+    return DEFAULT_KOP;
+  }
+}
 
 const calcComputedVal = (col, rowObj) => {
   if (col.type === "computed_sum" && Array.isArray(col.sumKeys)) {
@@ -49,39 +68,69 @@ async function urlToDataUrl(url) {
     return null;
   }
 }
+async function drawOfficialKop(doc, kop) {
+  const pageW = doc.internal.pageSize.getWidth();
+  const logoImg = await urlToDataUrl(kop.logo_url);
+  if (logoImg) {
+    doc.addImage(logoImg, "PNG", 16, 10, 18, 22);
+  }
+  const centerX = logoImg ? pageW / 2 + 6 : pageW / 2;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.text(String(kop.baris_1 || "").toUpperCase(), centerX, 14, { align: "center" });
+
+  doc.setFontSize(13);
+  doc.text(String(kop.baris_2 || "").toUpperCase(), centerX, 19.5, { align: "center" });
+
+  if (kop.baris_3) {
+    doc.setFontSize(8.5);
+    doc.text(String(kop.baris_3 || "").toUpperCase(), centerX, 24.2, { align: "center" });
+  }
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  const subLine = [kop.alamat, kop.kontak].filter(Boolean).join(" • ");
+  doc.text(subLine, centerX, 28.5, { align: "center" });
+
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.7);
+  doc.line(14, 32, pageW - 14, 32);
+  doc.setLineWidth(0.2);
+  doc.line(14, 33, pageW - 14, 33);
+
+  return 39;
+}
+
 export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, kabid }) {
   const schema = JENIS_LAPORAN_MAP[laporan.jenis_laporan];
   if (!schema) throw new Error("Jenis laporan tidak dikenali");
 
+  const kop = await fetchKopSettings();
   const bulanObj = NAMA_BULAN.find((b) => b.value === Number(laporan.bulan));
   const bulanNama = bulanObj ? bulanObj.label : String(laporan.bulan);
   const isAki = laporan.jenis_laporan === "aki";
   const doc = new jsPDF({ orientation: isAki ? "portrait" : "landscape", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.text(schema.judulPdf, pageW / 2, 15, { align: "center" });
+  const afterKopY = await drawOfficialKop(doc, kop);
 
-  doc.setFont("helvetica", isAki ? "normal" : "bold");
-  doc.setFontSize(isAki ? 9.5 : 11);
-  if (isAki) {
-    doc.text(`BULAN ${bulanNama}`, 14, 24);
-  } else {
-    doc.text(`${schema.subjudulPdf} BULAN ${bulanNama} ${laporan.tahun}`, pageW / 2, 20.5, { align: "center" });
-    doc.text("KABUPATEN PASAMAN", pageW / 2, 26, { align: "center" });
-  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.text(schema.judulPdf, pageW / 2, afterKopY, { align: "center" });
+
+  doc.setFontSize(9.5);
+  doc.text(`BULAN ${bulanNama} ${laporan.tahun}`, pageW / 2, afterKopY + 5, { align: "center" });
 
   doc.setFontSize(8.5);
   doc.setFont("helvetica", "normal");
-  const infoStartY = isAki ? 29 : 32;
+  const infoStartY = afterKopY + 11;
   doc.text(`Wilayah / Kecamatan : ${laporan.kecamatan}`, 14, infoStartY);
   doc.text(`Penyuluh Perikanan   : ${penyuluh?.nama_lengkap || "-"} (NIP. ${penyuluh?.nip || "-"})`, 14, infoStartY + 4.5);
   if (laporan.nomor_dokumen_skp) {
     doc.setFont("helvetica", "bold");
     doc.text(`No. Validasi SKP : ${laporan.nomor_dokumen_skp}`, pageW - 14, infoStartY, { align: "right" });
   }
-
   const cols = [{ header: "NO", dataKey: "no" }, ...schema.columns.map((c) => ({ header: c.label, dataKey: c.key }))];
 
   const bodyRows = items.map((rowObj, idx) => {
@@ -117,6 +166,7 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
         ["SPPG", "Lapas", "Lembaga\nPendidikan", "PMM 1\n(Tetap)", "Rumah\nSakit"],
       ]
     : undefined;
+
   autoTable(doc, {
     startY: infoStartY + 8,
     columns: cols,
@@ -179,7 +229,7 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   doc.text(`NIP. ${kabid?.nip || "198404042010011018"}`, rightX, finalY + 31.5);
 
   if (laporan.status === "disetujui_final") {
-    const qrPayload = `SAH SKP BIDANG PDSPKP PASAMAN | No: ${laporan.nomor_dokumen_skp || laporan.id} | Penyuluh: ${penyuluh?.nama_lengkap} | ${jabatanTerpilih}: ${kabid?.nama_lengkap}`;
+    const qrPayload = `SAH SKP ${kop.baris_2} PASAMAN | No: ${laporan.nomor_dokumen_skp || laporan.id} | Penyuluh: ${penyuluh?.nama_lengkap} | ${jabatanTerpilih}: ${kabid?.nama_lengkap}`;
     const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 120, margin: 1 });
     doc.addImage(qrDataUrl, "PNG", 18, finalY + 3, 22, 22);
     doc.setFontSize(6.5);
@@ -193,13 +243,13 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
   const schema = JENIS_LAPORAN_MAP[jenisLaporan];
   if (!schema) throw new Error("Jenis laporan tidak dikenali");
 
+  const kop = await fetchKopSettings();
   const bulanObj = NAMA_BULAN.find((b) => b.value === Number(bulan));
   const bulanNama = bulanObj ? bulanObj.label : String(bulan);
   const isAki = jenisLaporan === "aki";
 
   let mergedRows = [];
   if (isAki) {
-    // Gabungkan otomatis per Jenis Ikan dari seluruh kecamatan di Kabupaten Pasaman
     const groupedMap = new Map();
     laporanList.forEach((lap) => {
       const rows = allItemsMap[lap.id] || [];
@@ -265,19 +315,14 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
 
   const doc = new jsPDF({ orientation: isAki ? "portrait" : "landscape", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
+  const afterKopY = await drawOfficialKop(doc, kop);
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.text(schema.judulPdf, pageW / 2, 15, { align: "center" });
+  doc.setFontSize(10.5);
+  doc.text(schema.judulPdf, pageW / 2, afterKopY, { align: "center" });
 
-  if (isAki) {
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9.5);
-    doc.text(`BULAN ${bulanNama}`, 14, 24);
-  } else {
-    doc.text(`${schema.subjudulPdf} BULAN ${bulanNama} ${tahun}`, pageW / 2, 20.5, { align: "center" });
-    doc.text("KABUPATEN PASAMAN", pageW / 2, 26, { align: "center" });
-  }
+  doc.setFontSize(9.5);
+  doc.text(`BULAN ${bulanNama} ${tahun}`, pageW / 2, afterKopY + 5, { align: "center" });
   const bodyRows = mergedRows.map((rowObj, idx) => {
     const r = { no: idx + 1, _kecamatan: rowObj._kecamatan || "-" };
     schema.columns.forEach((c) => {
@@ -313,7 +358,7 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
     : undefined;
 
   autoTable(doc, {
-    startY: isAki ? 28 : 31,
+    startY: afterKopY + 9,
     columns: colsRekap,
     head: akiHeadRows,
     body: bodyRows,
@@ -370,7 +415,7 @@ export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, lapor
   doc.setFont("helvetica", "normal");
   doc.text(`NIP. ${kabid?.nip || "198404042010011018"}`, rightX, finalY + 31.5);
 
-  const qrPayload = `REKAP KABUPATEN PASAMAN | ${schema.judulPdf} | ${bulanNama} ${tahun} | ${jabatanTerpilih}: ${kabid?.nama_lengkap || "SAHLAN SIREGAR, S.Pi"}`;
+  const qrPayload = `REKAP ${kop.baris_2} PASAMAN | ${schema.judulPdf} | ${bulanNama} ${tahun} | ${jabatanTerpilih}: ${kabid?.nama_lengkap || "SAHLAN SIREGAR, S.Pi"}`;
   const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 120, margin: 1 });
   doc.addImage(qrDataUrl, "PNG", 18, finalY + 3, 22, 22);
   doc.setFontSize(6.5);
