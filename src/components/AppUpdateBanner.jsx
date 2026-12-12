@@ -22,7 +22,8 @@ export default function AppUpdateBanner() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    fetch(`https://github.com{GITHUB_REPO}/releases/latest`)
+    const apiUrl = ["https://", "https://github.com", `/repos/${GITHUB_REPO}/releases/latest`].join("");
+fetch(apiUrl)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!data?.tag_name) return;
