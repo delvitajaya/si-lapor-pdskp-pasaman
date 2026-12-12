@@ -13,4 +13,5 @@ jobs:
         run: |
           curl -s -o /dev/null -w "%{http_code}\n" \
             -H "apikey: sb_publishable_PSi7HlwAUamPde8FB1alHw_NWAafaYU" \
+            -H "Authorization: Bearer sb_publishable_PSi7HlwAUamPde8FB1alHw_NWAafaYU" \
             "https://supabase.co"
