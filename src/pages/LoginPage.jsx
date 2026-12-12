@@ -168,7 +168,7 @@ export default function LoginPage({ onLoginSuccess }) {
 
         <div className="relative z-10 flex items-center gap-3">
           <span className="rounded-full border border-sky-300/35 bg-sky-400/15 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-sky-100">
-            Sistem Terpadu Kabupaten Pasaman
+            Sistem Terpadu Dinas Perikanan dan Pangan
           </span>
         </div>
 
