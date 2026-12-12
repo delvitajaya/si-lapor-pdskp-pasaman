@@ -32,7 +32,9 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
   const [editUser, setEditUser] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
+  const isSuperAdmin = currentProfile?.role === "superadmin";
   const koordinators = profiles.filter((p) => p.role === "koordinator" && p.aktif !== false);
+  const visibleProfiles = profiles.filter((p) => isSuperAdmin || p.role !== "superadmin");
 
   const handleUpdateSelf = async (e) => {
     e.preventDefault();
@@ -59,6 +61,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
   const handleCreateUser = async (e) => {
     e.preventDefault();
     if (!kecamatan.length) return toast.error("Pilih minimal 1 kecamatan binaan");
+    if (role === "superadmin" && !isSuperAdmin) return toast.error("Akses ditolak!");
     setSaving(true);
     try {
       const tempClient = createProvisionClient();
@@ -66,6 +69,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
       if (authErr) throw authErr;
       if (!authData?.user?.id) throw new Error("Gagal membuat user auth");
 
+      const needsKoordinator = ["penyuluh", "penyuluh_staf"].includes(role);
       const { error: profErr } = await supabase.from("profiles").insert({
         id: authData.user.id,
         email: email.trim(),
@@ -74,12 +78,12 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
         jabatan: jabatan.trim(),
         role,
         kecamatan_binaan: kecamatan,
-        koordinator_id: role === "penyuluh" && koordinatorId ? koordinatorId : null,
+        koordinator_id: needsKoordinator && koordinatorId ? koordinatorId : null,
         aktif: true,
       });
       if (profErr) throw profErr;
 
-      toast.success(`Akun ${role.toUpperCase()} atas nama ${nama} berhasil dibuat!`);
+      toast.success(`Akun ${role.replace("_", " ").toUpperCase()} atas nama ${nama} berhasil dibuat!`);
       setNama("");
       setNip("");
       setEmail("");
@@ -96,8 +100,10 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
     e.preventDefault();
     if (!editUser?.nama_lengkap?.trim()) return toast.error("Nama wajib diisi");
     if (!editUser?.kecamatan_binaan?.length) return toast.error("Pilih minimal 1 kecamatan");
+    if (editUser.role === "superadmin" && !isSuperAdmin) return toast.error("Akses ditolak!");
     setSavingEdit(true);
     try {
+      const needsKoordinator = ["penyuluh", "penyuluh_staf"].includes(editUser.role);
       const { error } = await supabase
         .from("profiles")
         .update({
@@ -105,7 +111,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
           nip: (editUser.nip || "").trim(),
           jabatan: (editUser.jabatan || "").trim(),
           role: editUser.role,
-          koordinator_id: editUser.role === "penyuluh" && editUser.koordinator_id ? editUser.koordinator_id : null,
+          koordinator_id: needsKoordinator && editUser.koordinator_id ? editUser.koordinator_id : null,
           kecamatan_binaan: editUser.kecamatan_binaan,
         })
         .eq("id", editUser.id);
@@ -225,6 +231,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                 if (r === "koordinator") setJabatan("Koordinator Penyuluh Perikanan");
                 else if (r === "kabid") setJabatan("Kabid PDSPKP");
                 else if (r === "staf_bidang") setJabatan("Staf Bidang PDSPKP");
+                else if (r === "penyuluh_staf") setJabatan("Penyuluh & Staf Bidang PDSPKP");
                 else if (r === "superadmin") setJabatan("Super Admin BIDANG PDSPKP");
                 else setJabatan("Penyuluh Perikanan");
               }}
@@ -234,14 +241,17 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
               <option value="koordinator">2. Koordinator Penyuluh (Verifikasi Tahap 1)</option>
               <option value="kabid">3. Kepala Bidang / Admin (Validasi Final SKP)</option>
               <option value="staf_bidang">4. Staf Bidang PDSPKP (Lihat &amp; Unduh Semua Laporan SKP)</option>
-              <option value="superadmin">0. Super Admin (Akses Semua 3 Peran)</option>
+              <option value="penyuluh_staf">5. Penyuluh &amp; Staf Bidang (Input Laporan + Unduh Semua SKP)</option>
+              {isSuperAdmin && (
+                <option value="superadmin">0. Super Admin (Akses Semua Peran)</option>
+              )}
             </select>
           </div>
           <div>
             <label className="text-xs font-bold text-slate-600">Jabatan di Kop / TTD SKP</label>
             <input required value={jabatan} onChange={(e) => setJabatan(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm" />
           </div>
-          {role === "penyuluh" && (
+          {["penyuluh", "penyuluh_staf"].includes(role) && (
             <div className="sm:col-span-2">
               <label className="text-xs font-bold text-slate-600">Koordinator Penyuluh Atasan Langsung</label>
               <select required value={koordinatorId} onChange={(e) => setKoordinatorId(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-amber-300 bg-amber-50/50 px-3 text-sm font-semibold">
@@ -289,12 +299,12 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
         <div className="flex items-center gap-2 border-b pb-3">
           <Users className="h-5 w-5 text-blue-700" />
           <h3 className="text-base font-extrabold text-slate-900">
-            Daftar Pejabat, Staf &amp; Penyuluh Terdaftar ({profiles.length})
+            Daftar Pejabat, Staf &amp; Penyuluh Terdaftar ({visibleProfiles.length})
           </h3>
         </div>
 
         <div className="mt-3 divide-y">
-          {profiles.map((p) => {
+          {visibleProfiles.map((p) => {
             const koor = profiles.find((x) => x.id === p.koordinator_id);
             const isNonaktif = p.aktif === false;
             const isSelf = p.id === currentProfile?.id;
@@ -304,6 +314,8 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                 ? "Koordinator"
                 : p.role === "staf_bidang"
                 ? "Staf Bidang"
+                : p.role === "penyuluh_staf"
+                ? "Penyuluh & Staf"
                 : "Penyuluh";
 
             return (
@@ -318,7 +330,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                     )}
                   </div>
                   <p className="text-slate-500">
-                    NIP. {p.nip || "-"} · <span className="font-bold uppercase text-emerald-700">{p.role}</span> ({p.jabatan || "-"})
+                    NIP. {p.nip || "-"} · <span className="font-bold uppercase text-emerald-700">{p.role.replace("_", " ")}</span> ({p.jabatan || "-"})
                     {koor ? ` · Koordinator: ${koor.nama_lengkap}` : ""}
                   </p>
                   <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-600">
@@ -417,7 +429,10 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                     <option value="koordinator">Koordinator Penyuluh</option>
                     <option value="kabid">Kepala Bidang / Admin</option>
                     <option value="staf_bidang">Staf Bidang PDSPKP (Lihat &amp; Unduh SKP)</option>
-                    <option value="superadmin">Super Admin (Semua Peran)</option>
+                    <option value="penyuluh_staf">Penyuluh &amp; Staf Bidang</option>
+                    {isSuperAdmin && (
+                      <option value="superadmin">Super Admin (Semua Peran)</option>
+                    )}
                   </select>
                 </div>
               </div>
@@ -432,7 +447,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                 />
               </div>
 
-              {editUser.role === "penyuluh" && (
+              {["penyuluh", "penyuluh_staf"].includes(editUser.role) && (
                 <div>
                   <label className="font-bold text-slate-700">Koordinator Penyuluh Atasan</label>
                   <select
