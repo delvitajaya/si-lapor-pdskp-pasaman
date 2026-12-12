@@ -509,8 +509,8 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const stInfo = STATUS_LABELS[status] || STATUS_LABELS.draft;
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-xs">
-      <div className="flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
+    <div className="animate-modal-backdrop fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-xs">
+    <div className="animate-modal-panel flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
