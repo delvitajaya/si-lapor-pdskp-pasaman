@@ -603,6 +603,7 @@ export default function App() {
         onSaved={() => loadAllData(session.user.id)}
         onOpenTtd={() => setTtdOpen(true)}
       />
+      <AppUpdateBanner />
     </div>
   );
 }
