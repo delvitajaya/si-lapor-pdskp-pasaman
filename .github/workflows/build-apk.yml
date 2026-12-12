@@ -16,57 +16,63 @@ jobs:
         with:
           node-version: "20"
 
-      - name: 3. Siapkan Java JDK 17 (Wajib untuk Gradle Android)
+      - name: 3. Siapkan Java JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "17"
 
-      - name: 4. Instal Dependensi Proyek & Capacitor
-        run: |
-          npm install
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npm install -D @capacitor/assets
+      - name: 4. Siapkan Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: 5. Build Aplikasi Web (Vite)
+      - name: 5. Instal Dependensi Proyek & Capacitor v6 Stabil
+        run: |
+          npm install --legacy-peer-deps
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 --legacy-peer-deps
+
+      - name: 6. Build Aplikasi Web (Vite)
         run: npm run build
 
-      - name: 6. Inisialisasi Proyek Android Capacitor
+      - name: 7. Inisialisasi Proyek Android Capacitor
         run: |
           rm -rf android capacitor.config.json capacitor.config.ts
           npx cap init "PENA PDS PASAMAN" "id.go.pasamankab.penapds" --web-dir=dist
           npx cap add android
 
-      - name: 7. Pasang Ikon & Splash Screen Logo PENA PDS
+      - name: 8. Pasang Ikon Logo PENA PDS
         run: |
-          mkdir -p assets
+          LOGO_SRC=""
           if [ -f "public/logo-pena-pds.png" ]; then
-            cp public/logo-pena-pds.png assets/icon.png
+            LOGO_SRC="public/logo-pena-pds.png"
           elif [ -f "logo-pena-pds.png" ]; then
-            cp logo-pena-pds.png assets/icon.png
+            LOGO_SRC="logo-pena-pds.png"
           fi
-          if [ -f "assets/icon.png" ]; then
-            npx capacitor-assets generate --android || true
+          if [ -n "$LOGO_SRC" ]; then
+            for dir in android/app/src/main/res/mipmap-*; do
+              cp "$LOGO_SRC" "$dir/ic_launcher.png"
+              cp "$LOGO_SRC" "$dir/ic_launcher_round.png"
+              cp "$LOGO_SRC" "$dir/ic_launcher_foreground.png"
+            done
           fi
 
-      - name: 8. Aktifkan Izin Internet & Unduh PDF/Excel di AndroidManifest
+      - name: 9. Aktifkan Izin Penyimpanan & Sinkronisasi Capacitor
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<application/<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" \/>\n    <application/' "$MANIFEST"
           npx cap sync android
 
-      - name: 9. Compile Menjadi File APK Murni
+      - name: 10. Compile Menjadi File APK Murni
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: 10. Siapkan File PENA-PDS-PASAMAN.apk untuk Diunduh
+      - name: 11. Siapkan File PENA-PDS-PASAMAN.apk untuk Diunduh
         run: |
           mkdir -p release-apk
           cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/PENA-PDS-PASAMAN.apk
 
-      - name: 11. Unggah Artifact APK ke GitHub
+      - name: 12. Unggah Artifact APK ke GitHub
         uses: actions/upload-artifact@v4
         with:
           name: PENA-PDS-PASAMAN-APK
