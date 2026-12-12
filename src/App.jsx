@@ -260,6 +260,22 @@ export default function App() {
           </div>
         </div>
       </header>
+         {isSuperAdmin && simRole !== "superadmin" && (
+     <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950 sm:px-8">
+       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+         <p className="font-semibold">
+           Anda sedang melihat tampilan dalam <b>Mode Simulasi: {simRole.replace("_", " ").toUpperCase()}</b>.
+         </p>
+         <button
+           type="button"
+           onClick={() => setSimRole("superadmin")}
+           className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
+         >
+           Kembali ke Mode Semua Peran (Full)
+         </button>
+       </div>
+     </div>
+   )}
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
         <div className="mb-5 rounded-2xl border border-slate-200 border-l-4 border-l-[#0369A1] bg-white px-4 py-3.5 shadow-2xs">
