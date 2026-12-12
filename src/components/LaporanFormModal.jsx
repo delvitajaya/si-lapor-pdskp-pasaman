@@ -517,7 +517,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               <h2 className="text-lg font-extrabold text-slate-900">
                 {isEdit ? "Detail & Verifikasi Laporan Bulanan" : "Buat Laporan Bulanan Baru"}
               </h2>
-              <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${stInfo.badge}`}>
+              <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${stInfo.badge}`}>
                 {stInfo.label}
               </span>
             </div>
@@ -541,9 +541,9 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             }`}>
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <div>
-                <p className="font-extrabold">
+                <p className="font-bold">
                   {similarityPct === 100
-                    ? `PERINGATAN ANTI-COPAS: Data 100% IDENTIK dengan laporan periode ${prevPeriodLabel}!`
+                    ? `Peringatan Anti-Copas: Data 100% identik dengan laporan periode ${prevPeriodLabel}!`
                     : `Perhatian: ${similarityPct}% baris data sama persis dengan laporan periode ${prevPeriodLabel}.`}
                 </p>
                 <p className="mt-0.5 text-[11px]">
@@ -553,9 +553,9 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             </div>
           )}
 
-          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-4">
+          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 sm:grid-cols-4">
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-bold uppercase text-slate-500">Jenis Laporan Bulanan (7 Modul)</label>
+              <label className="text-[13px] font-medium text-[#475569]">Jenis Laporan Bulanan (7 Modul)</label>
               <select
                 disabled={!canPenyuluhEdit || isEdit}
                 value={jenis}
@@ -569,7 +569,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                     setRows([makeEmptyRow(nextSchema)]);
                   }
                 }}
-                className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold"
+                className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-[13px] font-bold text-slate-900"
               >
                 {Object.values(JENIS_LAPORAN_MAP).map((j) => (
                   <option key={j.kode} value={j.kode}>{j.label}</option>
@@ -578,13 +578,13 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             </div>
 
             <div>
-              <label className="text-[11px] font-bold uppercase text-slate-500">Bulan &amp; Tahun</label>
+              <label className="text-[13px] font-medium text-[#475569]">Bulan &amp; Tahun</label>
               <div className="mt-1 flex gap-1.5">
                 <select
                   disabled={!canPenyuluhEdit}
                   value={bulan}
                   onChange={(e) => setBulan(Number(e.target.value))}
-                  className="h-10 flex-1 rounded-xl border border-slate-300 bg-white px-2 text-xs font-bold"
+                  className="h-10 flex-1 rounded-xl border border-slate-300 bg-white px-2 text-[13px] font-semibold text-slate-900"
                 >
                   {NAMA_BULAN.map((b) => (
                     <option key={b.value} value={b.value}>{b.label}</option>
@@ -595,18 +595,18 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   disabled={!canPenyuluhEdit}
                   value={tahun}
                   onChange={(e) => setTahun(Number(e.target.value))}
-                  className="h-10 w-20 rounded-xl border border-slate-300 bg-white px-2 text-center font-mono text-xs font-bold"
+                  className="h-10 w-20 rounded-xl border border-slate-300 bg-white px-2 text-center tabular-nums text-[13px] font-semibold text-slate-900"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-[11px] font-bold uppercase text-slate-500">Kecamatan</label>
+              <label className="text-[13px] font-medium text-[#475569]">Kecamatan</label>
               <select
                 disabled={!canPenyuluhEdit}
                 value={kecamatan}
                 onChange={(e) => setKecamatan(e.target.value)}
-                className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold"
+                className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-[13px] font-semibold text-slate-900"
               >
                 {(["penyuluh", "penyuluh_staf"].includes(profile.role) && profile.kecamatan_binaan?.length
                   ? profile.kecamatan_binaan
@@ -617,7 +617,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               </select>
             </div>
           </div>
-
           <div className="flex flex-wrap items-center justify-between gap-2">
             {canPenyuluhEdit ? (
               <div className="flex flex-wrap gap-2">
@@ -625,7 +624,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   <button
                     type="button"
                     onClick={addRow}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"
                   >
                     <Plus className="h-3.5 w-3.5" /> Tambah Baris
                   </button>
@@ -634,7 +633,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   <button
                     type="button"
                     onClick={handleCopyMasterOnly}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100"
                   >
                     <CopyCheck className="h-3.5 w-3.5" /> Salin Daftar Kelompok ({prevPeriodLabel}) • Angka Kosong
                   </button>
@@ -642,11 +641,11 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 <button
                   type="button"
                   onClick={handleDownloadTemplate}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-2 text-xs font-extrabold text-blue-800 hover:bg-blue-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-[#0369A1] hover:bg-sky-100"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" /> Template Excel
                 </button>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-800 hover:bg-emerald-100">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-[#0369A1] hover:bg-sky-100">
                   <Upload className="h-3.5 w-3.5" /> Import Excel (.xlsx)
                   <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportExcel} className="hidden" />
                 </label>
@@ -656,62 +655,75 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             )}
 
             <div className="flex items-center gap-1.5">
-              <span className="mr-1 text-xs text-slate-500">Total: <b>{rows.length}</b> baris</span>
+              <span className="mr-1 tabular-nums text-xs text-slate-600">Total: <b>{rows.length}</b> baris</span>
               <button
                 type="button"
                 onClick={() => scrollTableBy(-360)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
                 <ChevronLeft className="h-3.5 w-3.5" /> Kiri
               </button>
               <button
                 type="button"
                 onClick={() => scrollTableBy(360)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
                 Kanan <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
+
           <div
             ref={tableScrollRef}
             className="max-h-[54vh] overflow-auto rounded-2xl border border-slate-200 shadow-inner"
           >
-            <table className="w-full border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-20 bg-slate-100 text-[11px] font-extrabold uppercase text-slate-700 shadow-2xs">
+            <table className="w-full border-collapse text-left text-[13px]">
+              <thead className="sticky top-0 z-20 bg-slate-100 text-xs font-bold text-slate-700 shadow-2xs">
                 <tr>
-                  <th className="sticky left-0 z-30 w-10 border border-slate-300 bg-slate-100 px-2 py-2 text-center">No</th>
-                  {schema.columns.map((c) => (
-                    <th key={c.key} className="min-w-[145px] border border-slate-300 bg-slate-100 px-2.5 py-2">
+                  <th className="sticky left-0 z-30 w-11 min-w-[44px] border border-slate-300 bg-slate-100 px-2 py-2.5 text-center">No</th>
+                  {schema.columns.map((c, cIdx) => (
+                    <th
+                      key={c.key}
+                      className={`${
+                        cIdx === 0
+                          ? "sticky left-11 z-30 min-w-[185px] border-r-2 border-r-slate-300 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)]"
+                          : "min-w-[150px]"
+                      } border border-slate-300 bg-slate-100 px-2.5 py-2.5`}
+                    >
                       {c.label}
                     </th>
                   ))}
                   {canPenyuluhEdit && !schema.fixedJenisIkan && (
-                    <th className="w-10 border border-slate-300 bg-slate-100 px-2 py-2 text-center">Hapus</th>
+                    <th className="w-12 border border-slate-300 bg-slate-100 px-2 py-2.5 text-center">Hapus</th>
                   )}
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r, rIdx) => (
-                  <tr key={rIdx} className="odd:bg-white even:bg-slate-50/60 hover:bg-emerald-50/40">
-                    <td className="sticky left-0 z-10 border border-slate-200 bg-white px-2 py-1.5 text-center font-mono font-bold text-slate-500">
+                  <tr key={rIdx} className="odd:bg-white even:bg-slate-50/60 hover:bg-sky-50/40">
+                    <td className="sticky left-0 z-10 w-11 min-w-[44px] border border-slate-200 bg-white px-2 py-1.5 text-center tabular-nums font-bold text-slate-500">
                       {rIdx + 1}
                     </td>
-                    {schema.columns.map((c) => {
+                    {schema.columns.map((c, cIdx) => {
                       const computedNum =
                         c.type === "computed_sum" && Array.isArray(c.sumKeys)
                           ? c.sumKeys.reduce((acc, k) => acc + (Number(r[k]) || 0), 0)
                           : null;
                       const rawVal = c.type === "computed_sum" ? computedNum : (r[c.key] ?? "");
                       const badge = formatBadgeSatuan(c, rawVal);
+                      const isFirstCol = cIdx === 0;
+                      const stickyFirstClass = isFirstCol
+                        ? "sticky left-11 z-10 min-w-[185px] bg-white border-r-2 border-r-slate-300 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.06)]"
+                        : "";
+
                       return (
-                        <td key={c.key} className="border border-slate-200 p-1 align-top">
+                        <td key={c.key} className={`border border-slate-200 p-1 align-top ${stickyFirstClass}`}>
                           {c.fixed ? (
-                            <span className="block rounded-lg bg-slate-100 px-2.5 py-1.5 font-extrabold text-slate-900">
+                            <span className="block rounded-lg bg-slate-100 px-2.5 py-1.5 font-bold text-slate-900">
                               {String(rawVal || "-")}
                             </span>
                           ) : c.type === "computed_sum" ? (
-                            <span className="block rounded-lg bg-slate-100 px-2 py-1.5 text-right font-mono text-xs font-extrabold text-slate-900">
+                            <span className="block rounded-lg bg-sky-50/80 px-2.5 py-1.5 text-right tabular-nums text-[13px] font-extrabold text-[#0369A1]">
                               {computedNum === 0 ? "-" : computedNum.toLocaleString("id-ID")}
                             </span>
                           ) : canPenyuluhEdit ? (
@@ -720,7 +732,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                                 <select
                                   value={String(rawVal)}
                                   onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
-                                  className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold focus:border-emerald-500 focus:outline-none"
+                                  className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[13px] font-semibold focus:border-[#0284C7] focus:outline-none"
                                 >
                                   <option value="">-- Pilih --</option>
                                   {(c.options || []).map((opt) => (
@@ -733,17 +745,27 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                                   placeholder={c.type === "phone" ? "0812..." : ""}
                                   value={String(rawVal)}
                                   onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
-                                  className="h-8 w-full rounded-lg border border-transparent px-2 text-xs focus:border-emerald-500 focus:bg-white focus:outline-none"
+                                  className={`h-8 w-full rounded-lg border border-transparent px-2 text-[13px] focus:border-[#0284C7] focus:bg-white focus:outline-none ${
+                                    c.type === "number"
+                                      ? "text-right tabular-nums font-medium"
+                                      : isFirstCol
+                                      ? "font-semibold text-slate-900"
+                                      : ""
+                                  }`}
                                 />
                               )}
                               {badge && (
-                                <span className="mt-0.5 block px-2 font-mono text-[10px] font-bold text-emerald-700">
+                                <span className="mt-0.5 block px-2 text-right tabular-nums text-[11px] font-bold text-[#0369A1]">
                                   {badge}
                                 </span>
                               )}
                             </div>
                           ) : (
-                            <span className="block px-2 py-1 font-medium text-slate-800">
+                            <span
+                              className={`block px-2 py-1 font-medium text-slate-800 ${
+                                c.type === "number" ? "text-right tabular-nums" : ""
+                              }`}
+                            >
                               {badge || String(rawVal || "-")}
                             </span>
                           )}
@@ -767,12 +789,12 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             </table>
           </div>
           {canPenyuluhEdit && (
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-950">
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-sky-200 bg-sky-50/70 p-3 text-xs text-slate-800">
               <input
                 type="checkbox"
                 checked={faktaChecked}
                 onChange={(e) => setFaktaChecked(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded accent-emerald-700"
+                className="mt-0.5 h-4 w-4 rounded accent-[#0369A1]"
               />
               <span className="font-semibold">
                 Saya menyatakan bahwa data angka realisasi pada bulan ini telah diperiksa sesuai kondisi lapangan terbaru dan bukan hasil salinan mentah dari bulan sebelumnya.
@@ -782,7 +804,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
           {(canKoordinatorVerify || canKabidVerify) && (
             <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5">
-              <label className="text-xs font-extrabold text-amber-950">
+              <label className="text-[13px] font-semibold text-amber-950">
                 Catatan Pemeriksaan / Alasan Revisi (Wajib diisi jika mengembalikan laporan ke Penyuluh):
               </label>
               <input
@@ -790,19 +812,18 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 placeholder="Contoh: Data masih sama dengan bulan lalu, mohon perbarui angka produksi terbaru..."
                 value={catatanRevisi}
                 onChange={(e) => setCatatanRevisi(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-xl border border-amber-300 bg-white px-3 text-xs"
+                className="mt-1.5 h-10 w-full rounded-xl border border-amber-300 bg-white px-3 text-[13px]"
               />
             </div>
           )}
         </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-slate-50 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-[#F8FAFC] px-5 py-3.5">
           <button
             type="button"
             onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100"
           >
-            <FileDown className="h-4 w-4 text-emerald-700" />
+            <FileDown className="h-4 w-4 text-[#0369A1]" />
             {status === "disetujui_final" ? "Cetak PDF Resmi SKP (Bertanda Tangan)" : "Pratinjau Draft PDF"}
           </button>
 
@@ -821,7 +842,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   type="button"
                   disabled={loading}
                   onClick={() => saveLaporan("menunggu_koordinator")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-800"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 text-xs font-bold text-white hover:bg-[#0284C7]"
                 >
                   <Send className="h-3.5 w-3.5" /> Ajukan Verifikasi ke Koordinator
                 </button>
@@ -834,7 +855,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   type="button"
                   disabled={loading}
                   onClick={() => handleVerifikasi("revisi_koor")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-extrabold text-rose-700 hover:bg-rose-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
                 >
                   <RotateCcw className="h-3.5 w-3.5" /> Kembalikan (Revisi)
                 </button>
@@ -842,7 +863,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   type="button"
                   disabled={loading}
                   onClick={() => handleVerifikasi("approve_koor")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-blue-800"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-4 py-2 text-xs font-bold text-white hover:bg-[#0369A1]"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" /> Setujui &amp; Teruskan ke Kabid
                 </button>
@@ -855,7 +876,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   type="button"
                   disabled={loading}
                   onClick={() => handleVerifikasi("revisi_kabid")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-extrabold text-rose-700 hover:bg-rose-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
                 >
                   <RotateCcw className="h-3.5 w-3.5" /> Kembalikan ke Penyuluh
                 </button>
@@ -863,7 +884,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   type="button"
                   disabled={loading}
                   onClick={() => handleVerifikasi("approve_kabid")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white shadow-md hover:bg-emerald-800"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-[#0284C7]"
                 >
                   <CheckCircle2 className="h-4 w-4" /> Validasi Final &amp; TTD Kepala Bidang (SKP)
                 </button>
