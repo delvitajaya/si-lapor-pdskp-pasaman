@@ -22,12 +22,14 @@ import { toast } from "sonner";
 import { supabase } from "./lib/supabase";
 import { JENIS_LAPORAN_MAP, NAMA_BULAN, STATUS_LABELS } from "./lib/formSchemas";
 import { generateSkpPdf } from "./lib/pdfSkpGenerator";
+import { initNativePushNotifications } from "./lib/pushNotifications";
 import LoginPage from "./pages/LoginPage";
 import SignaturePadModal from "./components/SignaturePadModal";
 import AdminUsersPanel from "./components/AdminUsersPanel";
 import LaporanFormModal from "./components/LaporanFormModal";
 import RekapKabupatenBar from "./components/RekapKabupatenBar";
 import MyProfileModal from "./components/MyProfileModal";
+import NotificationBell from "./components/NotificationBell";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -66,6 +68,7 @@ export default function App() {
       if (myProf) {
         setProfile(myProf);
         setSimRole(myProf.role);
+        initNativePushNotifications(uid);
       }
       setProfiles(allProf || []);
       setLaporanList(lapData || []);
@@ -241,6 +244,19 @@ export default function App() {
               </button>
             )}
 
+            <NotificationBell
+              profile={profile}
+              activeRole={activeRole}
+              profiles={profiles}
+              laporanList={laporanList}
+              onOpenLaporan={(lap) => {
+                setSelectedLaporan(lap);
+                setModalOpen(true);
+              }}
+              onOpenUsersTab={() => setTab("users")}
+              onRealtimeUpdate={() => loadAllData(session.user.id)}
+            />
+
             <button
               onClick={() => setMyProfileOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
@@ -260,22 +276,23 @@ export default function App() {
           </div>
         </div>
       </header>
-         {isSuperAdmin && simRole !== "superadmin" && (
-     <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950 sm:px-8">
-       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-         <p className="font-semibold">
-           Anda sedang melihat tampilan dalam <b>Mode Simulasi: {simRole.replace("_", " ").toUpperCase()}</b>.
-         </p>
-         <button
-           type="button"
-           onClick={() => setSimRole("superadmin")}
-           className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
-         >
-           Kembali ke Mode Semua Peran (Full)
-         </button>
-       </div>
-     </div>
-   )}
+
+      {isSuperAdmin && simRole !== "superadmin" && (
+        <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950 sm:px-8">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold">
+              Anda sedang melihat tampilan dalam <b>Mode Simulasi: {simRole.replace("_", " ").toUpperCase()}</b>.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSimRole("superadmin")}
+              className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
+            >
+              Kembali ke Mode Semua Peran (Full)
+            </button>
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
         <div className="mb-5 rounded-2xl border border-slate-200 border-l-4 border-l-[#0369A1] bg-white px-4 py-3.5 shadow-2xs">
@@ -467,27 +484,26 @@ export default function App() {
                   ))}
                 </select>
               </div>
-           {!filteredLaporan.length ? (
-             <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center">
-               <p className="text-[13px] font-semibold text-slate-600">
-                 Belum ada laporan bulanan yang sesuai dengan filter pilihan Anda.
-               </p>
-               {(filterJenis !== "semua" || filterBulan !== 0 || filterStatus !== "semua") && (
-                 <button
-                   type="button"
-                   onClick={() => {
-                     setFilterJenis("semua");
-                     setFilterBulan(0);
-                     setFilterStatus("semua");
-                   }}
-                   className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#0284C7]"
-                 >
-                   Tampilkan Semua Laporan
-                 </button>
-               )}
-             </div>
-           ) : (
-
+              {!filteredLaporan.length ? (
+                <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center">
+                  <p className="text-[13px] font-semibold text-slate-600">
+                    Belum ada laporan bulanan yang sesuai dengan filter pilihan Anda.
+                  </p>
+                  {(filterJenis !== "semua" || filterBulan !== 0 || filterStatus !== "semua") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterJenis("semua");
+                        setFilterBulan(0);
+                        setFilterStatus("semua");
+                      }}
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#0284C7]"
+                    >
+                      Tampilkan Semua Laporan
+                    </button>
+                  )}
+                </div>
+              ) : (
                 <div className="space-y-3">
                   {filteredLaporan.map((lap) => {
                     const jSchema = JENIS_LAPORAN_MAP[lap.jenis_laporan];
