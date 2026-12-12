@@ -22,24 +22,21 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: 4. Siapkan Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: 5. Instal Dependensi Proyek & Capacitor v6 Stabil
+      - name: 4. Instal Dependensi Proyek & Capacitor v6 Stabil
         run: |
           npm install --legacy-peer-deps
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 --legacy-peer-deps
 
-      - name: 6. Build Aplikasi Web (Vite)
+      - name: 5. Build Aplikasi Web (Vite)
         run: npm run build
 
-      - name: 7. Inisialisasi Proyek Android Capacitor
+      - name: 6. Inisialisasi Proyek Android Capacitor
         run: |
           rm -rf android capacitor.config.json capacitor.config.ts
           npx cap init "PENA PDS PASAMAN" "id.go.pasamankab.penapds" --web-dir=dist
           npx cap add android
 
-      - name: 8. Pasang Ikon Logo PENA PDS
+      - name: 7. Pasang Ikon Logo PENA PDS
         run: |
           LOGO_SRC=""
           if [ -f "public/logo-pena-pds.png" ]; then
@@ -55,24 +52,25 @@ jobs:
             done
           fi
 
-      - name: 9. Aktifkan Izin Penyimpanan & Sinkronisasi Capacitor
+      - name: 8. Aktifkan Izin Penyimpanan & Sinkronisasi Capacitor
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<application/<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" \/>\n    <application/' "$MANIFEST"
           npx cap sync android
 
-      - name: 10. Compile Menjadi File APK Murni
+      - name: 9. Compile Menjadi File APK Murni
         run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: 11. Siapkan File PENA-PDS-PASAMAN.apk untuk Diunduh
+      - name: 10. Siapkan File PENA-PDS-PASAMAN.apk untuk Diunduh
         run: |
           mkdir -p release-apk
           cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/PENA-PDS-PASAMAN.apk
 
-      - name: 12. Unggah Artifact APK ke GitHub
+      - name: 11. Unggah Artifact APK ke GitHub
         uses: actions/upload-artifact@v4
         with:
           name: PENA-PDS-PASAMAN-APK
