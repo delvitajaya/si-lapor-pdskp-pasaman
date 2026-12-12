@@ -34,7 +34,7 @@ export const STATUS_LABELS = {
   revisi_koordinator: { label: "Dikembalikan Koordinator (Revisi)", badge: "bg-rose-100 text-rose-800 border-rose-300" },
   menunggu_kabid: { label: "Menunggu Validasi Kabid", badge: "bg-blue-100 text-blue-900 border-blue-300" },
   revisi_kabid: { label: "Dikembalikan Kabid (Revisi)", badge: "bg-rose-100 text-rose-800 border-rose-300" },
-  disetujui_final: { label: "SAH • Disetujui & TTD Kabid (Siap SKP)", badge: "bg-emerald-100 text-emerald-900 border-emerald-300" },
+  disetujui_final: { label: "SAH • Disetujui & TTD Kabid (Siap SKP)", badge: "bg-sky-100 text-[#0369A1] border-sky-300" },
 };
 
 export const JENIS_LAPORAN_MAP = {
