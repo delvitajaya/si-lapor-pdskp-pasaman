@@ -138,6 +138,8 @@ export default function App() {
         ? l.status === "menunggu_koordinator"
         : activeRole === "superadmin"
         ? ["menunggu_koordinator", "menunggu_kabid"].includes(l.status)
+        : ["penyuluh", "penyuluh_staf"].includes(activeRole)
+        ? ["menunggu_koordinator", "menunggu_kabid", "revisi_koordinator", "revisi_kabid"].includes(l.status)
         : l.status === "menunggu_kabid"
     ).length,
     sah: laporanList.filter((l) => l.status === "disetujui_final").length,
@@ -198,6 +200,7 @@ export default function App() {
                   <option value="koordinator">2. Koordinator</option>
                   <option value="kabid">3. Kabid</option>
                   <option value="staf_bidang">4. Staf Bidang</option>
+                  <option value="penyuluh_staf">5. Penyuluh &amp; Staf Bidang</option>
                 </select>
               </div>
             )}
@@ -295,7 +298,7 @@ export default function App() {
           <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-2xs">
             <div>
               <p className="text-xs font-bold uppercase text-amber-800">
-                {activeRole === "penyuluh" ? "Status Berjalan" : "Menunggu Verifikasi"}
+                {["penyuluh", "penyuluh_staf"].includes(activeRole) ? "Status Berjalan" : "Menunggu Verifikasi"}
               </p>
               <p className="mt-1 font-mono text-2xl font-extrabold text-amber-900">{stats.menunggu}</p>
             </div>
@@ -335,7 +338,7 @@ export default function App() {
             )}
           </div>
 
-          {["penyuluh", "superadmin"].includes(activeRole) && tab === "laporan" && (
+          {["penyuluh", "penyuluh_staf", "superadmin"].includes(activeRole) && tab === "laporan" && (
             <button
               onClick={() => {
                 setSelectedLaporan(null);
@@ -352,7 +355,7 @@ export default function App() {
           <AdminUsersPanel currentProfile={profile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
         ) : (
           <>
-            {["kabid", "staf_bidang", "superadmin"].includes(activeRole) && (
+            {["kabid", "staf_bidang", "penyuluh_staf", "superadmin"].includes(activeRole) && (
               <RekapKabupatenBar
                 laporanList={laporanList}
                 kabid={effectiveProfile}
