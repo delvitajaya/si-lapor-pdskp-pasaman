@@ -169,9 +169,11 @@ export default function App() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-2xs backdrop-blur-md sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-sm">
-              <Fish className="h-6 w-6" />
-            </div>
+         <img
+           src="/logo-pena-pds.png"
+           alt="Logo PENA PDS Kabupaten Pasaman"
+           className="h-12 w-12 rounded-2xl border border-slate-200 bg-white object-contain p-0.5 shadow-xs"
+         />
             <div>
               <h1 className="text-base font-extrabold leading-tight text-slate-900">
                 SI-LAPOR BIDANG PDSPKP Kabupaten Pasaman
