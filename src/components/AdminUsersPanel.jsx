@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { UserPlus, Users, Loader2, CheckCircle2, MapPin, UserCog, Save, Pencil, Ban, RotateCcw, Trash2, X } from "lucide-react";
+import { UserPlus, Users, Loader2, CheckCircle2, MapPin, UserCog, Save, Pencil, Ban, RotateCcw, Trash2, X, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { createProvisionClient, supabase } from "../lib/supabase";
 import { KECAMATAN_PASAMAN } from "../lib/formSchemas";
 import KopSuratEditorCard from "./KopSuratEditorCard";
 
 export default function AdminUsersPanel({ currentProfile, profiles, onReload }) {
+  const [subTab, setSubTab] = useState("daftar"); // "daftar" | "tambah" | "kop"
   const [myNama, setMyNama] = useState(currentProfile?.nama_lengkap || "");
   const [myNip, setMyNip] = useState(currentProfile?.nip || "");
   const [myJabatan, setMyJabatan] = useState(currentProfile?.jabatan || "Kabid PDSPKP");
@@ -88,6 +89,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
       setNip("");
       setEmail("");
       setPassword("");
+      setSubTab("daftar");
       onReload();
     } catch (err) {
       toast.error("Gagal membuat akun: " + (err.message || "Error"));
@@ -142,255 +144,307 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
     onReload();
   };
   return (
-    <div className="space-y-6">
-      <KopSuratEditorCard />
+    <div className="space-y-5">
+      {/* 3 SUB-TAB BESAR AGAR FOKUS PADA SATU TUGAS */}
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => setSubTab("daftar")}
+          className={`flex items-center justify-center gap-2 rounded-2xl border p-3.5 text-[13px] font-extrabold transition-all ${
+            subTab === "daftar"
+              ? "border-[#0369A1] bg-[#0369A1] text-white shadow-sm"
+              : "border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50/50"
+          }`}
+        >
+          <Users className="h-4 w-4" /> 1. Daftar Pengguna ({visibleProfiles.length})
+        </button>
 
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-xs">
-        <div className="flex items-center gap-2 border-b border-emerald-200/80 pb-3">
-          <UserCog className="h-5 w-5 text-emerald-700" />
-          <div>
-            <h2 className="text-base font-extrabold text-slate-900">
-              Profil Pejabat Penandatangan SKP (Kabid / Plt. / Plh.)
-            </h2>
-            <p className="text-xs text-slate-600">
-              Pilih jabatan yang aktif—hanya jabatan yang dipilih di bawah ini yang akan tercetak di file PDF SKP.
-            </p>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => setSubTab("tambah")}
+          className={`flex items-center justify-center gap-2 rounded-2xl border p-3.5 text-[13px] font-extrabold transition-all ${
+            subTab === "tambah"
+              ? "border-[#0369A1] bg-[#0369A1] text-white shadow-sm"
+              : "border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50/50"
+          }`}
+        >
+          <UserPlus className="h-4 w-4" /> 2. Tambah Akun Baru
+        </button>
 
-        <form onSubmit={handleUpdateSelf} className="mt-4 grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="text-xs font-bold text-slate-700">Status Jabatan di PDF SKP</label>
-            <select
-              value={myJabatan}
-              onChange={(e) => setMyJabatan(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-extrabold text-slate-900"
-            >
-              <option value="Kabid PDSPKP">Kabid PDSPKP</option>
-              <option value="Plt. Kabid PDSPKP">Plt. Kabid PDSPKP</option>
-              <option value="Plh. Kabid PDSPKP">Plh. Kabid PDSPKP</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="text-xs font-bold text-slate-700">Nama Lengkap &amp; Gelar</label>
-            <input
-              required
-              value={myNama}
-              onChange={(e) => setMyNama(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-bold text-slate-700">NIP Pejabat</label>
-            <input
-              value={myNip}
-              onChange={(e) => setMyNip(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm"
-            />
-          </div>
-
-          <div className="sm:col-span-3">
-            <button
-              type="submit"
-              disabled={updatingSelf}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-700 px-5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50"
-            >
-              {updatingSelf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {updatingSelf ? "Menyimpan..." : "Simpan Pilihan Pejabat Penandatangan"}
-            </button>
-          </div>
-        </form>
+        <button
+          type="button"
+          onClick={() => setSubTab("kop")}
+          className={`flex items-center justify-center gap-2 rounded-2xl border p-3.5 text-[13px] font-extrabold transition-all ${
+            subTab === "kop"
+              ? "border-[#0369A1] bg-[#0369A1] text-white shadow-sm"
+              : "border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-sky-50/50"
+          }`}
+        >
+          <Building2 className="h-4 w-4" /> 3. Pengaturan Kop &amp; Pejabat SKP
+        </button>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex items-center gap-2 border-b pb-3">
-          <UserPlus className="h-5 w-5 text-emerald-700" />
-          <h2 className="text-base font-extrabold text-slate-900">
-            Tambah Akun Koordinator / Penyuluh / Staf Bidang / Admin
-          </h2>
-        </div>
+      {/* SUB-TAB 1: DAFTAR PENGGUNA */}
+      {subTab === "daftar" && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center gap-2 border-b pb-3">
+            <Users className="h-5 w-5 text-[#0369A1]" />
+            <h3 className="text-base font-extrabold text-slate-900">
+              Daftar Pejabat, Staf &amp; Penyuluh Terdaftar ({visibleProfiles.length})
+            </h3>
+          </div>
 
-        <form onSubmit={handleCreateUser} className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="text-xs font-bold text-slate-600">Nama Lengkap &amp; Gelar</label>
-            <input required placeholder="Contoh: Budi Santoso, S.Pi" value={nama} onChange={(e) => setNama(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm" />
-          </div>
-          <div>
-            <label className="text-xs font-bold text-slate-600">NIP</label>
-            <input placeholder="198501012010011001" value={nip} onChange={(e) => setNip(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 font-mono text-sm" />
-          </div>
-          <div>
-            <label className="text-xs font-bold text-slate-600">Peran / Tingkatan Validasi</label>
-            <select
-              value={role}
-              onChange={(e) => {
-                const r = e.target.value;
-                setRole(r);
-                if (r === "koordinator") setJabatan("Koordinator Penyuluh Perikanan");
-                else if (r === "kabid") setJabatan("Kabid PDSPKP");
-                else if (r === "staf_bidang") setJabatan("Staf Bidang PDSPKP");
-                else if (r === "penyuluh_staf") setJabatan("Penyuluh & Staf Bidang PDSPKP");
-                else if (r === "superadmin") setJabatan("Super Admin BIDANG PDSPKP");
-                else setJabatan("Penyuluh Perikanan");
-              }}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold"
-            >
-              <option value="penyuluh">1. Penyuluh Perikanan (Input Laporan)</option>
-              <option value="koordinator">2. Koordinator Penyuluh (Verifikasi Tahap 1)</option>
-              <option value="kabid">3. Kepala Bidang / Admin (Validasi Final SKP)</option>
-              <option value="staf_bidang">4. Staf Bidang PDSPKP (Lihat &amp; Unduh Semua Laporan SKP)</option>
-              <option value="penyuluh_staf">5. Penyuluh &amp; Staf Bidang (Input Laporan + Unduh Semua SKP)</option>
-              {isSuperAdmin && (
-                <option value="superadmin">0. Super Admin (Akses Semua Peran)</option>
-              )}
-            </select>
-          </div>
-          <div>
-            <label className="text-xs font-bold text-slate-600">Jabatan di Kop / TTD SKP</label>
-            <input required value={jabatan} onChange={(e) => setJabatan(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm" />
-          </div>
-          {["penyuluh", "penyuluh_staf"].includes(role) && (
-            <div className="sm:col-span-2">
-              <label className="text-xs font-bold text-slate-600">Koordinator Penyuluh Atasan Langsung</label>
-              <select required value={koordinatorId} onChange={(e) => setKoordinatorId(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-amber-300 bg-amber-50/50 px-3 text-sm font-semibold">
-                <option value="">-- Pilih Koordinator Penyuluh --</option>
-                {koordinators.map((k) => (
-                  <option key={k.id} value={k.id}>{k.nama_lengkap} ({(k.kecamatan_binaan || []).join(", ")})</option>
-                ))}
-              </select>
-            </div>
-          )}
-          <div>
-            <label className="text-xs font-bold text-slate-600">Email Login</label>
-            <input type="email" required placeholder="penyuluh@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm" />
-          </div>
-          <div>
-            <label className="text-xs font-bold text-slate-600">Password Awal (Min. 6 Karakter)</label>
-            <input type="text" required minLength={6} placeholder="pasaman2026" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 font-mono text-sm" />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="text-xs font-bold text-slate-600">Wilayah Kecamatan Binaan</label>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {KECAMATAN_PASAMAN.map((kec) => (
-                <button
-                  key={kec}
-                  type="button"
-                  onClick={() => toggleKecamatan(kec)}
-                  className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
-                    kecamatan.includes(kec) ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 bg-slate-50 text-slate-600"
-                  }`}
-                >
-                  {kec}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="sm:col-span-2">
-            <button type="submit" disabled={saving} className="inline-flex h-11 items-center gap-2 rounded-xl bg-slate-900 px-5 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-              {saving ? "Mendaftarkan Akun..." : "Simpan & Aktifkan Akun"}
-            </button>
-          </div>
-        </form>
-      </div>
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex items-center gap-2 border-b pb-3">
-          <Users className="h-5 w-5 text-blue-700" />
-          <h3 className="text-base font-extrabold text-slate-900">
-            Daftar Pejabat, Staf &amp; Penyuluh Terdaftar ({visibleProfiles.length})
-          </h3>
-        </div>
+          <div className="mt-3 divide-y">
+            {visibleProfiles.map((p) => {
+              const koor = profiles.find((x) => x.id === p.koordinator_id);
+              const isNonaktif = p.aktif === false;
+              const isSelf = p.id === currentProfile?.id;
+              const canTtd = ["kabid", "superadmin"].includes(p.role);
+              const roleLabel =
+                p.role === "koordinator"
+                  ? "Koordinator"
+                  : p.role === "staf_bidang"
+                  ? "Staf Bidang"
+                  : p.role === "penyuluh_staf"
+                  ? "Penyuluh & Staf"
+                  : "Penyuluh";
 
-        <div className="mt-3 divide-y">
-          {visibleProfiles.map((p) => {
-            const koor = profiles.find((x) => x.id === p.koordinator_id);
-            const isNonaktif = p.aktif === false;
-            const isSelf = p.id === currentProfile?.id;
-            const canTtd = ["kabid", "superadmin"].includes(p.role);
-            const roleLabel =
-              p.role === "koordinator"
-                ? "Koordinator"
-                : p.role === "staf_bidang"
-                ? "Staf Bidang"
-                : p.role === "penyuluh_staf"
-                ? "Penyuluh & Staf"
-                : "Penyuluh";
+              return (
+                <div key={p.id} className={`flex flex-wrap items-center justify-between gap-3 py-3.5 text-xs ${isNonaktif ? "opacity-60" : ""}`}>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-extrabold text-slate-900">{p.nama_lengkap}</p>
+                      {isNonaktif && (
+                        <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-800">
+                          NONAKTIF / MENUNGGU AKTIVASI
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-slate-500">
+                      NIP. {p.nip || "-"} · <span className="font-bold uppercase text-[#0369A1]">{p.role.replace("_", " ")}</span> ({p.jabatan || "-"})
+                      {koor ? ` · Koordinator: ${koor.nama_lengkap}` : ""}
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-600">
+                      <MapPin className="h-3 w-3 text-slate-400" /> {(p.kecamatan_binaan || []).join(", ")}
+                    </p>
+                  </div>
 
-            return (
-              <div key={p.id} className={`flex flex-wrap items-center justify-between gap-3 py-3.5 text-xs ${isNonaktif ? "opacity-60" : ""}`}>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-extrabold text-slate-900">{p.nama_lengkap}</p>
-                    {isNonaktif && (
-                      <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold text-rose-800">
-                        NONAKTIF / MENUNGGU AKTIVASI
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {!canTtd ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-1 font-bold text-[#0369A1]">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> {roleLabel}
                       </span>
+                    ) : p.ttd_url ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> TTD Aktif
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-1 font-bold text-amber-800">Belum Set TTD</span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setEditUser({ ...p, kecamatan_binaan: p.kecamatan_binaan || [] })}
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 font-extrabold text-slate-700 hover:bg-slate-100"
+                    >
+                      <Pencil className="h-3.5 w-3.5 text-[#0284C7]" /> Edit
+                    </button>
+
+                    {!isSelf && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleAktif(p)}
+                          className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 font-extrabold ${
+                            isNonaktif
+                              ? "border-sky-300 bg-sky-50 text-[#0369A1] hover:bg-sky-100"
+                              : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                          }`}
+                        >
+                          {isNonaktif ? <><RotateCcw className="h-3.5 w-3.5" /> Aktifkan</> : <><Ban className="h-3.5 w-3.5" /> Nonaktifkan</>}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteUser(p)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 font-extrabold text-rose-700 hover:bg-rose-100"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Hapus
+                        </button>
+                      </>
                     )}
                   </div>
-                  <p className="text-slate-500">
-                    NIP. {p.nip || "-"} · <span className="font-bold uppercase text-emerald-700">{p.role.replace("_", " ")}</span> ({p.jabatan || "-"})
-                    {koor ? ` · Koordinator: ${koor.nama_lengkap}` : ""}
-                  </p>
-                  <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-600">
-                    <MapPin className="h-3 w-3 text-slate-400" /> {(p.kecamatan_binaan || []).join(", ")}
-                  </p>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {!canTtd ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 font-bold text-blue-800">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> {roleLabel}
-                    </span>
-                  ) : p.ttd_url ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 font-bold text-emerald-800">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> TTD Aktif
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-amber-100 px-2.5 py-1 font-bold text-amber-800">Belum Set TTD</span>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setEditUser({ ...p, kecamatan_binaan: p.kecamatan_binaan || [] })}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 font-extrabold text-slate-700 hover:bg-slate-100"
-                  >
-                    <Pencil className="h-3.5 w-3.5 text-blue-600" /> Edit
-                  </button>
-
-                  {!isSelf && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleAktif(p)}
-                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 font-extrabold ${
-                          isNonaktif
-                            ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                            : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
-                        }`}
-                      >
-                        {isNonaktif ? <><RotateCcw className="h-3.5 w-3.5" /> Aktifkan</> : <><Ban className="h-3.5 w-3.5" /> Nonaktifkan</>}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteUser(p)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 font-extrabold text-rose-700 hover:bg-rose-100"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" /> Hapus
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
+      {/* SUB-TAB 2: TAMBAH AKUN BARU */}
+      {subTab === "tambah" && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center gap-2 border-b pb-3">
+            <UserPlus className="h-5 w-5 text-[#0369A1]" />
+            <h2 className="text-base font-extrabold text-slate-900">
+              Tambah Akun Koordinator / Penyuluh / Staf Bidang / Admin
+            </h2>
+          </div>
+
+          <form onSubmit={handleCreateUser} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="text-[13px] font-medium text-[#475569]">Nama Lengkap &amp; Gelar</label>
+              <input required placeholder="Contoh: Budi Santoso, S.Pi" value={nama} onChange={(e) => setNama(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm" />
+            </div>
+            <div>
+              <label className="text-[13px] font-medium text-[#475569]">NIP</label>
+              <input placeholder="198501012010011001" value={nip} onChange={(e) => setNip(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 tabular-nums text-sm" />
+            </div>
+            <div>
+              <label className="text-[13px] font-medium text-[#475569]">Peran / Tingkatan Validasi</label>
+              <select
+                value={role}
+                onChange={(e) => {
+                  const r = e.target.value;
+                  setRole(r);
+                  if (r === "koordinator") setJabatan("Koordinator Penyuluh Perikanan");
+                  else if (r === "kabid") setJabatan("Kabid PDSPKP");
+                  else if (r === "staf_bidang") setJabatan("Staf Bidang PDSPKP");
+                  else if (r === "penyuluh_staf") setJabatan("Penyuluh & Staf Bidang PDSPKP");
+                  else if (r === "superadmin") setJabatan("Super Admin BIDANG PDSPKP");
+                  else setJabatan("Penyuluh Perikanan");
+                }}
+                className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold"
+              >
+                <option value="penyuluh">1. Penyuluh Perikanan (Input Laporan)</option>
+                <option value="koordinator">2. Koordinator Penyuluh (Verifikasi Tahap 1)</option>
+                <option value="kabid">3. Kepala Bidang / Admin (Validasi Final SKP)</option>
+                <option value="staf_bidang">4. Staf Bidang PDSPKP (Lihat &amp; Unduh Semua Laporan SKP)</option>
+                <option value="penyuluh_staf">5. Penyuluh &amp; Staf Bidang (Input Laporan + Unduh Semua SKP)</option>
+                {isSuperAdmin && (
+                  <option value="superadmin">0. Super Admin (Akses Semua Peran)</option>
+                )}
+              </select>
+            </div>
+            <div>
+              <label className="text-[13px] font-medium text-[#475569]">Jabatan di Kop / TTD SKP</label>
+              <input required value={jabatan} onChange={(e) => setJabatan(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm" />
+            </div>
+            {["penyuluh", "penyuluh_staf"].includes(role) && (
+              <div className="sm:col-span-2">
+                <label className="text-[13px] font-medium text-[#475569]">Koordinator Penyuluh Atasan Langsung</label>
+                <select required value={koordinatorId} onChange={(e) => setKoordinatorId(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-sky-300 bg-sky-50/50 px-3 text-sm font-semibold">
+                  <option value="">-- Pilih Koordinator Penyuluh --</option>
+                  {koordinators.map((k) => (
+                    <option key={k.id} value={k.id}>{k.nama_lengkap} ({(k.kecamatan_binaan || []).join(", ")})</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="text-[13px] font-medium text-[#475569]">Email Login</label>
+              <input type="email" required placeholder="penyuluh@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 text-sm" />
+            </div>
+            <div>
+              <label className="text-[13px] font-medium text-[#475569]">Password Awal (Min. 6 Karakter)</label>
+              <input type="text" required minLength={6} placeholder="pasaman2026" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 font-mono text-sm" />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Beritahukan email &amp; password ini ke penyuluh/staf, lalu sarankan mereka menggantinya lewat menu <b>Profil &amp; Sandi</b>.
+              </p>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="text-[13px] font-medium text-[#475569]">Wilayah Kecamatan Binaan</label>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {KECAMATAN_PASAMAN.map((kec) => (
+                  <button
+                    key={kec}
+                    type="button"
+                    onClick={() => toggleKecamatan(kec)}
+                    className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+                      kecamatan.includes(kec) ? "border-[#0369A1] bg-[#0369A1] text-white" : "border-slate-300 bg-slate-50 text-slate-600"
+                    }`}
+                  >
+                    {kec}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="sm:col-span-2">
+              <button type="submit" disabled={saving} className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#0369A1] px-5 text-xs font-extrabold text-white shadow-xs hover:bg-[#0284C7] disabled:opacity-50">
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+                {saving ? "Mendaftarkan Akun..." : "Simpan & Aktifkan Akun"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      {/* SUB-TAB 3: PENGATURAN KOP & PEJABAT PENANDATANGAN SKP */}
+      {subTab === "kop" && (
+        <div className="space-y-6">
+          <KopSuratEditorCard />
+
+          <div className="rounded-2xl border border-sky-200 bg-sky-50/40 p-5 shadow-xs">
+            <div className="flex items-center gap-2 border-b border-sky-200/80 pb-3">
+              <UserCog className="h-5 w-5 text-[#0369A1]" />
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">
+                  Profil Pejabat Penandatangan SKP (Kabid / Plt. / Plh.)
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Pilih jabatan yang aktif—hanya jabatan yang dipilih di bawah ini yang akan tercetak di file PDF SKP.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleUpdateSelf} className="mt-4 grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="text-[13px] font-medium text-[#475569]">Status Jabatan di PDF SKP</label>
+                <select
+                  value={myJabatan}
+                  onChange={(e) => setMyJabatan(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-extrabold text-slate-900"
+                >
+                  <option value="Kabid PDSPKP">Kabid PDSPKP</option>
+                  <option value="Plt. Kabid PDSPKP">Plt. Kabid PDSPKP</option>
+                  <option value="Plh. Kabid PDSPKP">Plh. Kabid PDSPKP</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[13px] font-medium text-[#475569]">Nama Lengkap &amp; Gelar</label>
+                <input
+                  required
+                  value={myNama}
+                  onChange={(e) => setMyNama(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="text-[13px] font-medium text-[#475569]">NIP Pejabat</label>
+                <input
+                  value={myNip}
+                  onChange={(e) => setMyNip(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 tabular-nums text-sm"
+                />
+              </div>
+
+              <div className="sm:col-span-3">
+                <button
+                  type="submit"
+                  disabled={updatingSelf}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0369A1] px-5 text-xs font-extrabold text-white shadow-xs hover:bg-[#0284C7] disabled:opacity-50"
+                >
+                  {updatingSelf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  {updatingSelf ? "Menyimpan..." : "Simpan Pilihan Pejabat Penandatangan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
       {editUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl">
+        <div className="animate-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <div className="animate-modal-panel max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-extrabold text-slate-900">Edit Data Pejabat / Staf / Penyuluh</h3>
               <button onClick={() => setEditUser(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
@@ -400,7 +454,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
 
             <form onSubmit={handleSaveEditUser} className="mt-4 space-y-3 text-xs">
               <div>
-                <label className="font-bold text-slate-700">Nama Lengkap &amp; Gelar</label>
+                <label className="text-[13px] font-medium text-[#475569]">Nama Lengkap &amp; Gelar</label>
                 <input
                   required
                   value={editUser.nama_lengkap}
@@ -411,15 +465,15 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="font-bold text-slate-700">NIP</label>
+                  <label className="text-[13px] font-medium text-[#475569]">NIP</label>
                   <input
                     value={editUser.nip || ""}
                     onChange={(e) => setEditUser({ ...editUser, nip: e.target.value })}
-                    className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 font-mono text-sm"
+                    className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 tabular-nums text-sm"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700">Peran</label>
+                  <label className="text-[13px] font-medium text-[#475569]">Peran</label>
                   <select
                     value={editUser.role}
                     onChange={(e) => setEditUser({ ...editUser, role: e.target.value })}
@@ -438,7 +492,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
               </div>
 
               <div>
-                <label className="font-bold text-slate-700">Jabatan di Kop / TTD SKP</label>
+                <label className="text-[13px] font-medium text-[#475569]">Jabatan di Kop / TTD SKP</label>
                 <input
                   required
                   value={editUser.jabatan || ""}
@@ -449,7 +503,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
 
               {["penyuluh", "penyuluh_staf"].includes(editUser.role) && (
                 <div>
-                  <label className="font-bold text-slate-700">Koordinator Penyuluh Atasan</label>
+                  <label className="text-[13px] font-medium text-[#475569]">Koordinator Penyuluh Atasan</label>
                   <select
                     value={editUser.koordinator_id || ""}
                     onChange={(e) => setEditUser({ ...editUser, koordinator_id: e.target.value })}
@@ -464,7 +518,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
               )}
 
               <div>
-                <label className="font-bold text-slate-700">Wilayah Kecamatan Binaan</label>
+                <label className="text-[13px] font-medium text-[#475569]">Wilayah Kecamatan Binaan</label>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {KECAMATAN_PASAMAN.map((kec) => {
                     const active = (editUser.kecamatan_binaan || []).includes(kec);
@@ -480,7 +534,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                           });
                         }}
                         className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${
-                          active ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 bg-slate-50 text-slate-600"
+                          active ? "border-[#0369A1] bg-[#0369A1] text-white" : "border-slate-300 bg-slate-50 text-slate-600"
                         }`}
                       >
                         {kec}
@@ -494,7 +548,7 @@ export default function AdminUsersPanel({ currentProfile, profiles, onReload }) 
                 <button type="button" onClick={() => setEditUser(null)} className="rounded-xl border border-slate-300 px-4 py-2 font-bold text-slate-700">
                   Batal
                 </button>
-                <button type="submit" disabled={savingEdit} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 font-extrabold text-white hover:bg-emerald-800">
+                <button type="submit" disabled={savingEdit} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 font-extrabold text-white hover:bg-[#0284C7]">
                   <Save className="h-4 w-4" /> {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
                 </button>
               </div>
