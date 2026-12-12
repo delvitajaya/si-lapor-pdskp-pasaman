@@ -32,6 +32,24 @@ import MyProfileModal from "./components/MyProfileModal";
 export default function App() {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const loadAllData = async (uid) => {
+  setDataLoading(true);
+  try {
+    const [{ data: myProf }, { data: allProf }, { data: lapData }] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", uid).single(),
+      supabase.from("profiles").select("*").order("nama_lengkap", { ascending: true }),
+      supabase.from("laporan_bulanan").select("*").order("updated_at", { ascending: false }),
+    ]);
+    if (myProf) {
+      setProfile(myProf);
+      setSimRole(myProf.role);
+    }
+    setProfiles(allProf || []);
+    setLaporanList(lapData || []);
+  } finally {
+    setDataLoading(false);
+  }
+};
   const [profile, setProfile] = useState(null);
   const [profiles, setProfiles] = useState([]);
   const [laporanList, setLaporanList] = useState([]);
@@ -320,7 +338,23 @@ export default function App() {
           )}
         </div>
 
-        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        {dataLoading ? (
+       <div className="mb-6 grid gap-3 sm:grid-cols-3">
+         {[1, 2, 3].map((sk) => (
+           <div key={sk} className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+             <div className="space-y-2">
+               <div className="h-3.5 w-32 animate-pulse rounded-md bg-slate-200" />
+               <div className="h-7 w-16 animate-pulse rounded-lg bg-slate-200" />
+             </div>
+             <div className="h-11 w-11 animate-pulse rounded-2xl bg-slate-100" />
+           </div>
+         ))}
+       </div>
+     ) : (
+       <div className="mb-6 grid gap-3 sm:grid-cols-3">
+         {/* ...3 kartu statistik asli Anda tetap di sini... */}
+       </div>
+     )}
           <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
             <div>
               <p className="text-[13px] font-medium text-slate-600">Total Laporan Terdata</p>
