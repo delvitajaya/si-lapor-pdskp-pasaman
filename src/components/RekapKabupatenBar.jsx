@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileDown, FileSpreadsheet, Layers, Loader2, CheckCheck } from "lucide-react";
+import { FileSpreadsheet, FileDown, CheckCheck, Loader2, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "../lib/supabase";
 import { JENIS_LAPORAN_MAP, NAMA_BULAN } from "../lib/formSchemas";
@@ -11,75 +11,67 @@ export default function RekapKabupatenBar({ laporanList, kabid, onReload, onOpen
   const [tahun, setTahun] = useState(new Date().getFullYear());
   const [hanyaSah, setHanyaSah] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [massApproving, setMassApproving] = useState(false);
 
-  const pendingKabidList = laporanList.filter((l) => l.status === "menunggu_kabid");
+  const pendingKabidList = laporanList.filter(
+    (l) => l.status === "menunggu_kabid" || l.status === "menunggu_koordinator"
+  );
 
-  const handleMassApprove = async () => {
-    if (!pendingKabidList.length) {
-      toast.info("Tidak ada laporan berstatus 'Menunggu Validasi Kabid' saat ini.");
-      return;
-    }
+  const handleBulkApproveKabid = async () => {
+    if (!pendingKabidList.length) return;
     if (!kabid?.ttd_url) {
-      toast.error("Anda belum mengatur Tanda Tangan Digital Kepala Bidang. Silakan atur TTD terlebih dahulu!");
-      if (onOpenTtd) onOpenTtd();
+      toast.error("Anda belum mengatur Tanda Tangan Digital Kepala Bidang. Silakan buat TTD terlebih dahulu!");
+      onOpenTtd();
       return;
     }
-
-    const ok = window.confirm(
-      `Sahkan & bubuhkan Tanda Tangan ${kabid.jabatan || "Kabid PDSPKP"} pada ${pendingKabidList.length} laporan yang sudah diverifikasi Koordinator sekaligus?`
-    );
-    if (!ok) return;
-
-    setMassApproving(true);
+    setLoading(true);
     try {
       const nowIso = new Date().toISOString();
-      await Promise.all(
-        pendingKabidList.map((lap) => {
-          const nomorSkp = `SKP-PDSPKP/${lap.tahun}/${String(lap.bulan).padStart(2, "0")}/${lap.id.slice(0, 6).toUpperCase()}`;
-          return supabase
-            .from("laporan_bulanan")
-            .update({
-              status: "disetujui_final",
-              kabid_id: kabid.id,
-              ttd_kabid_url: kabid.ttd_url,
-              tgl_validasi_kabid: nowIso,
-              nomor_dokumen_skp: nomorSkp,
-              catatan_revisi: null,
-            })
-            .eq("id", lap.id);
-        })
-      );
-      toast.success(`VALIDASI MASSAL BERHASIL! ${pendingKabidList.length} laporan resmi disahkan & siap cetak SKP.`);
-      if (onReload) onReload();
+      for (const lap of pendingKabidList) {
+        const nomorSkp = `SKP-PDSPKP/${lap.tahun}/${String(lap.bulan).padStart(2, "0")}/${lap.id.slice(0, 6).toUpperCase()}`;
+        const { error } = await supabase
+          .from("laporan_bulanan")
+          .update({
+            status: "disetujui_final",
+            kabid_id: kabid.id,
+            ttd_kabid_url: kabid.ttd_url,
+            tgl_validasi_kabid: nowIso,
+            nomor_dokumen_skp: nomorSkp,
+            catatan_revisi: null,
+          })
+          .eq("id", lap.id);
+        if (error) throw error;
+      }
+      toast.success(`VALIDASI MASSAL BERHASIL! ${pendingKabidList.length} laporan kecamatan resmi disahkan & bertanda tangan.`);
+      onReload();
     } catch (err) {
-      toast.error("Gagal melakukan validasi massal: " + err.message);
+      toast.error("Gagal validasi massal: " + err.message);
     } finally {
-      setMassApproving(false);
+      setLoading(false);
     }
   };
 
-  const handleExport = async (format) => {
-    const matched = laporanList.filter(
-      (l) =>
-        l.jenis_laporan === jenis &&
-        Number(l.bulan) === Number(bulan) &&
-        Number(l.tahun) === Number(tahun) &&
-        (!hanyaSah || l.status === "disetujui_final")
-    );
-
-    if (!matched.length) {
-      toast.error(
-        hanyaSah
-          ? "Belum ada laporan berstatus SAH (Disetujui Kabid) pada bulan & jenis laporan ini."
-          : "Belum ada laporan masuk pada bulan & jenis laporan ini."
-      );
-      return;
-    }
-
+  const handleExportRekap = async (format) => {
     setLoading(true);
     try {
-      const ids = matched.map((m) => m.id);
+      const matching = laporanList.filter((l) => {
+        if (l.jenis_laporan !== jenis) return false;
+        if (Number(l.bulan) !== Number(bulan)) return false;
+        if (Number(l.tahun) !== Number(tahun)) return false;
+        if (hanyaSah && l.status !== "disetujui_final") return false;
+        return true;
+      });
+
+      if (!matching.length) {
+        toast.error(
+          hanyaSah
+            ? "Belum ada laporan berstatus SAH (Disetujui Kabid) pada jenis & bulan ini. Hilangkan centang 'Hanya yang sudah SAH' jika ingin merekap semua."
+            : "Belum ada laporan masuk untuk jenis & periode bulan ini."
+        );
+        setLoading(false);
+        return;
+      }
+
+      const ids = matching.map((m) => m.id);
       const { data: itemsData, error } = await supabase
         .from("laporan_items")
         .select("*")
@@ -88,121 +80,118 @@ export default function RekapKabupatenBar({ laporanList, kabid, onReload, onOpen
       if (error) throw error;
 
       const allItemsMap = {};
-      (itemsData || []).forEach((row) => {
-        if (!allItemsMap[row.laporan_id]) allItemsMap[row.laporan_id] = [];
-        allItemsMap[row.laporan_id].push(row.data_json);
+      (itemsData || []).forEach((it) => {
+        if (!allItemsMap[it.laporan_id]) allItemsMap[it.laporan_id] = [];
+        allItemsMap[it.laporan_id].push(it.data_json);
       });
 
       await generateRekapKabupaten({
         jenisLaporan: jenis,
         bulan,
         tahun,
-        laporanList: matched,
+        laporanList: matching,
         allItemsMap,
         kabid,
         format,
       });
-      toast.success(`Rekap Se-Kabupaten (${matched.length} kecamatan) berhasil diunduh!`);
+      toast.success(`Rekap Kabupaten (${matching.length} kecamatan) berhasil diunduh!`);
     } catch (err) {
-      toast.error(err.message || "Gagal membuat rekap kabupaten");
+      toast.error(err.message || "Gagal mencetak rekap kabupaten");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="mb-5 space-y-3">
-      {pendingKabidList.length > 0 && ["kabid", "superadmin"].includes(kabid?.role) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 shadow-2xs">
+    <div className="mb-6 space-y-3 rounded-3xl border border-sky-200 bg-gradient-to-r from-sky-50/90 via-white to-slate-50 p-4 shadow-2xs sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0369A1] text-white">
+            <Building2 className="h-4 w-4" />
+          </div>
           <div>
-            <p className="text-xs font-extrabold text-amber-950">
-              Ada {pendingKabidList.length} laporan telah diverifikasi Koordinator &amp; siap disahkan!
-            </p>
-            <p className="text-[11px] text-amber-800">
-              Klik tombol di samping untuk mengesahkan &amp; membubuhkan TTD {kabid?.jabatan || "Kabid PDSPKP"} pada semuanya sekaligus.
+            <h2 className="text-sm font-extrabold text-slate-900">
+              Cetak Rekap Gabungan Se-Kabupaten Pasaman
+            </h2>
+            <p className="text-[11px] text-slate-600">
+              Menggabungkan otomatis seluruh laporan 12 kecamatan menjadi 1 dokumen rekapitulasi resmi.
             </p>
           </div>
+        </div>
+
+        {pendingKabidList.length > 0 && ["kabid", "superadmin"].includes(kabid?.role) && (
           <button
             type="button"
-            disabled={massApproving}
-            onClick={handleMassApprove}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50"
+            disabled={loading}
+            onClick={handleBulkApproveKabid}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-xs hover:bg-amber-400 disabled:opacity-50"
           >
-            {massApproving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />}
-            {massApproving
-              ? "Memproses TTD Massal..."
-              : `Validasi & TTD Massal (${pendingKabidList.length} Laporan)`}
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />}
+            Validasi &amp; TTD Massal ({pendingKabidList.length} Laporan)
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
-      <div className="rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50/80 to-emerald-50/70 p-4 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200/70 pb-2.5">
-          <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-blue-700" />
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900">
-              Cetak Rekap Gabungan Se-Kabupaten Pasaman
-            </h3>
-          </div>
-          <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-slate-700">
-            <input
-              type="checkbox"
-              checked={hanyaSah}
-              onChange={(e) => setHanyaSah(e.target.checked)}
-              className="rounded accent-emerald-700"
-            />
-            Hanya yang sudah SAH (TTD Kabid)
-          </label>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="grid gap-2.5 sm:grid-cols-12">
+        <div className="sm:col-span-5">
           <select
             value={jenis}
             onChange={(e) => setJenis(e.target.value)}
-            className="h-9 flex-1 min-w-[200px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold"
+            className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-[13px] font-bold text-slate-800 focus:border-[#0284C7] focus:outline-none"
           >
             {Object.values(JENIS_LAPORAN_MAP).map((j) => (
               <option key={j.kode} value={j.kode}>{j.label}</option>
             ))}
           </select>
+        </div>
 
+        <div className="flex gap-1.5 sm:col-span-3">
           <select
             value={bulan}
             onChange={(e) => setBulan(Number(e.target.value))}
-            className="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold"
+            className="h-10 flex-1 rounded-xl border border-slate-300 bg-white px-2.5 text-[13px] font-semibold text-slate-800"
           >
             {NAMA_BULAN.map((b) => (
               <option key={b.value} value={b.value}>{b.label}</option>
             ))}
           </select>
-
           <input
             type="number"
             value={tahun}
             onChange={(e) => setTahun(Number(e.target.value))}
-            className="h-9 w-20 rounded-xl border border-slate-300 bg-white px-2 text-center font-mono text-xs font-bold"
+            className="h-10 w-20 rounded-xl border border-slate-300 bg-white px-2 text-center tabular-nums text-[13px] font-semibold"
           />
+        </div>
 
+        <div className="flex flex-wrap gap-2 sm:col-span-4">
           <button
             type="button"
             disabled={loading}
-            onClick={() => handleExport("pdf")}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50"
+            onClick={() => handleExportRekap("pdf")}
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0369A1] px-3 text-xs font-extrabold text-white shadow-xs hover:bg-[#0284C7] disabled:opacity-50"
           >
-            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5 text-emerald-400" />}
-            Rekap PDF Kabupaten
+            <FileDown className="h-4 w-4" /> Rekap PDF Kabupaten
           </button>
-
           <button
             type="button"
             disabled={loading}
-            onClick={() => handleExport("excel")}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-700 px-3.5 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-50"
+            onClick={() => handleExportRekap("excel")}
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 text-xs font-extrabold text-[#0369A1] hover:bg-sky-100 disabled:opacity-50"
           >
-            <FileSpreadsheet className="h-3.5 w-3.5" /> Rekap Excel
+            <FileSpreadsheet className="h-4 w-4" /> Excel
           </button>
         </div>
       </div>
+
+      <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+        <input
+          type="checkbox"
+          checked={hanyaSah}
+          onChange={(e) => setHanyaSah(e.target.checked)}
+          className="h-4 w-4 rounded accent-[#0369A1]"
+        />
+        Hanya gabungkan laporan yang sudah SAH (Disetujui &amp; TTD Kabid)
+      </label>
     </div>
   );
 }
