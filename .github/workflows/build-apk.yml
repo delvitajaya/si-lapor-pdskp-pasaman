@@ -45,6 +45,7 @@ jobs:
             LOGO_SRC="logo-pena-pds.png"
           fi
           if [ -n "$LOGO_SRC" ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
             for dir in android/app/src/main/res/mipmap-*; do
               cp "$LOGO_SRC" "$dir/ic_launcher.png"
               cp "$LOGO_SRC" "$dir/ic_launcher_round.png"
