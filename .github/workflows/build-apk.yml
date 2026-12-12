@@ -1,0 +1,74 @@
+name: Build APK Android (PENA PDS PASAMAN)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Ambil Kode Sumber Terbaru
+        uses: actions/checkout@v4
+
+      - name: 2. Siapkan Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 3. Siapkan Java JDK 17 (Wajib untuk Gradle Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: 4. Instal Dependensi Proyek & Capacitor
+        run: |
+          npm install
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install -D @capacitor/assets
+
+      - name: 5. Build Aplikasi Web (Vite)
+        run: npm run build
+
+      - name: 6. Inisialisasi Proyek Android Capacitor
+        run: |
+          rm -rf android capacitor.config.json capacitor.config.ts
+          npx cap init "PENA PDS PASAMAN" "id.go.pasamankab.penapds" --web-dir=dist
+          npx cap add android
+
+      - name: 7. Pasang Ikon & Splash Screen Logo PENA PDS
+        run: |
+          mkdir -p assets
+          if [ -f "public/logo-pena-pds.png" ]; then
+            cp public/logo-pena-pds.png assets/icon.png
+          elif [ -f "logo-pena-pds.png" ]; then
+            cp logo-pena-pds.png assets/icon.png
+          fi
+          if [ -f "assets/icon.png" ]; then
+            npx capacitor-assets generate --android || true
+          fi
+
+      - name: 8. Aktifkan Izin Internet & Unduh PDF/Excel di AndroidManifest
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/<application/<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" \/>\n    <application/' "$MANIFEST"
+          npx cap sync android
+
+      - name: 9. Compile Menjadi File APK Murni
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: 10. Siapkan File PENA-PDS-PASAMAN.apk untuk Diunduh
+        run: |
+          mkdir -p release-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-apk/PENA-PDS-PASAMAN.apk
+
+      - name: 11. Unggah Artifact APK ke GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: PENA-PDS-PASAMAN-APK
+          path: release-apk/PENA-PDS-PASAMAN.apk
+          retention-days: 30
