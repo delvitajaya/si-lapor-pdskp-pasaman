@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "909768014499",
+    "project_id": "pena-pds-pasaman",
+    "storage_bucket": "pena-pds-pasaman.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:909768014499:android:dbc39706438b36db3fdd16",
+        "android_client_info": {
+          "package_name": "id.go.pasamankab.penapds"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA4P9WCB_4B7P3B9VRmbi32XBqm7vYfofA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
