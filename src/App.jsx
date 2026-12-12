@@ -467,11 +467,27 @@ export default function App() {
                   ))}
                 </select>
               </div>
-              {!filteredLaporan.length ? (
-                <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center text-[13px] text-slate-500">
-                  Belum ada laporan bulanan yang sesuai dengan filter pilihan Anda.
-                </div>
-              ) : (
+           {!filteredLaporan.length ? (
+             <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center">
+               <p className="text-[13px] font-semibold text-slate-600">
+                 Belum ada laporan bulanan yang sesuai dengan filter pilihan Anda.
+               </p>
+               {(filterJenis !== "semua" || filterBulan !== 0 || filterStatus !== "semua") && (
+                 <button
+                   type="button"
+                   onClick={() => {
+                     setFilterJenis("semua");
+                     setFilterBulan(0);
+                     setFilterStatus("semua");
+                   }}
+                   className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-[#0284C7]"
+                 >
+                   Tampilkan Semua Laporan
+                 </button>
+               )}
+             </div>
+           ) : (
+
                 <div className="space-y-3">
                   {filteredLaporan.map((lap) => {
                     const jSchema = JENIS_LAPORAN_MAP[lap.jenis_laporan];
