@@ -10,6 +10,8 @@ import {
   FileSpreadsheet,
   BadgeCheck,
   Printer,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import { createProvisionClient, supabase } from "../lib/supabase";
@@ -19,6 +21,7 @@ export default function LoginPage({ onLoginSuccess }) {
   const [mode, setMode] = useState("login"); // "login" | "register" | "forgot"
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showLoginPass, setShowLoginPass] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const [forgotQuery, setForgotQuery] = useState("");
@@ -29,6 +32,7 @@ export default function LoginPage({ onLoginSuccess }) {
   const [regNip, setRegNip] = useState("");
   const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  const [showRegPass, setShowRegPass] = useState(false);
   const [regKoordinatorId, setRegKoordinatorId] = useState("");
   const [regKecamatan, setRegKecamatan] = useState([]);
 
@@ -141,9 +145,24 @@ export default function LoginPage({ onLoginSuccess }) {
     }
   };
   return (
-    <div className="grid min-h-screen w-full bg-[#F8FAFC] lg:grid-cols-2">
-      {/* PANEL KIRI (50%): IDENTITAS & ILUSTRASI PERIKANAN PASAMAN (NAVY -> SKY-700) */}
-      <div className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#0C4A6E] to-[#0369A1] p-7 text-white sm:p-12 lg:p-14">
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] lg:grid lg:grid-cols-2">
+      {/* HEADER RINGKAS KHUSUS LAYAR HP (AGAR FORM LOGIN LANGSUNG MUNCUL TANPA SCROLL) */}
+      <div className="flex items-center gap-3 bg-gradient-to-r from-[#0F172A] via-[#0C4A6E] to-[#0369A1] px-5 py-4 text-white shadow-sm lg:hidden">
+        <img
+          src="/logo-pena-pds.png"
+          alt="Logo PENA PDS Pasaman"
+          className="h-11 w-11 shrink-0 rounded-2xl bg-white p-1 object-contain shadow-xs"
+        />
+        <div>
+          <h1 className="text-base font-black tracking-tight text-white">PENA PDS PASAMAN</h1>
+          <p className="text-[11px] font-medium text-sky-200">
+            Dinas Perikanan dan Pangan Kabupaten Pasaman
+          </p>
+        </div>
+      </div>
+
+      {/* PANEL KIRI (50% DESKTOP): IDENTITAS & ILUSTRASI PERIKANAN PASAMAN */}
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#0C4A6E] to-[#0369A1] p-12 text-white lg:flex lg:p-14">
         <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-sky-400/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-cyan-300/15 blur-3xl" />
 
@@ -153,26 +172,26 @@ export default function LoginPage({ onLoginSuccess }) {
           </span>
         </div>
 
-        <div className="relative z-10 my-8 max-w-lg lg:my-0">
+        <div className="relative z-10 max-w-lg">
           <div className="inline-block rounded-3xl border border-white/25 bg-white p-2.5 shadow-2xl">
             <img
               src="/logo-pena-pds.png"
               alt="Logo PENA PDS Pasaman"
-              className="h-24 w-24 object-contain sm:h-28 sm:w-28"
+              className="h-28 w-28 object-contain"
             />
           </div>
 
-          <h1 className="mt-6 text-3xl font-black tracking-tight text-white sm:text-4xl">
+          <h1 className="mt-6 text-4xl font-black tracking-tight text-white">
             PENA PDS PASAMAN
           </h1>
-          <p className="mt-2.5 text-base font-bold leading-snug text-sky-200 sm:text-lg">
+          <p className="mt-2.5 text-lg font-bold leading-snug text-sky-200">
             Pelaporan Elektronik Kinerja dan Data Bidang Peningkatan Daya Saing
           </p>
           <p className="mt-1 text-sm font-semibold text-slate-200">
             Dinas Perikanan dan Pangan Kabupaten Pasaman
           </p>
 
-          <div className="mt-8 hidden space-y-3 border-t border-white/15 pt-6 sm:block">
+          <div className="mt-8 space-y-3 border-t border-white/15 pt-6">
             <div className="flex items-center gap-3 text-xs text-slate-100">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-sky-300">
                 <FileSpreadsheet className="h-4 w-4" />
@@ -200,8 +219,8 @@ export default function LoginPage({ onLoginSuccess }) {
         </div>
       </div>
 
-      {/* PANEL KANAN (50%): FORM LOGIN BERLATAR PUTIH BERSIH */}
-      <div className="flex items-center justify-center bg-white p-6 sm:p-12 lg:p-16">
+      {/* PANEL KANAN (50% DESKTOP / FULL HP): FORM LOGIN BERLATAR PUTIH BERSIH */}
+      <div className="flex flex-1 items-center justify-center bg-white p-6 sm:p-12 lg:p-16">
         <div className={`w-full ${mode === "register" ? "max-w-lg" : "max-w-md"}`}>
           {mode === "login" && (
             <>
@@ -212,9 +231,9 @@ export default function LoginPage({ onLoginSuccess }) {
                 Silakan masuk menggunakan akun resmi Anda untuk mulai menginput data lapangan, memantau perkembangan pelaku usaha perikanan, dan menyusun laporan kinerja penyuluh secara terpadu.
               </p>
 
-              <form onSubmit={handleLogin} className="mt-7 space-y-4">
+              <form onSubmit={handleLogin} className="mt-6 space-y-4">
                 <div>
-                  <label className="text-xs font-extrabold tracking-wide text-slate-700">
+                  <label className="text-[13px] font-semibold text-slate-700">
                     Username / NIP
                   </label>
                   <input
@@ -229,7 +248,7 @@ export default function LoginPage({ onLoginSuccess }) {
 
                 <div>
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-extrabold tracking-wide text-slate-700">
+                    <label className="text-[13px] font-semibold text-slate-700">
                       Kata Sandi
                     </label>
                     <button
@@ -243,14 +262,24 @@ export default function LoginPage({ onLoginSuccess }) {
                       Lupa Email / Kata Sandi?
                     </button>
                   </div>
-                  <input
-                    type="password"
-                    required
-                    placeholder="Masukkan kata sandi Anda"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-[#F8FAFC] px-3.5 text-sm font-medium text-slate-900 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none"
-                  />
+                  <div className="relative mt-1.5">
+                    <input
+                      type={showLoginPass ? "text" : "password"}
+                      required
+                      placeholder="Masukkan kata sandi Anda"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="h-11 w-full rounded-xl border border-slate-300 bg-[#F8FAFC] pl-3.5 pr-11 text-sm font-medium text-slate-900 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPass((v) => !v)}
+                      title={showLoginPass ? "Sembunyikan sandi" : "Lihat sandi"}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    >
+                      {showLoginPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 <button
@@ -284,7 +313,7 @@ export default function LoginPage({ onLoginSuccess }) {
 
               <form onSubmit={handleForgotSubmit} className="mt-6 space-y-4 text-xs">
                 <div>
-                  <label className="font-extrabold text-slate-700">
+                  <label className="text-[13px] font-semibold text-slate-700">
                     Username / NIP atau Email Terdaftar
                   </label>
                   <input
@@ -339,7 +368,7 @@ export default function LoginPage({ onLoginSuccess }) {
               <form onSubmit={handleRegister} className="mt-5 space-y-3.5 text-xs">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="font-bold text-slate-700">Nama Lengkap &amp; Gelar</label>
+                    <label className="text-[13px] font-medium text-[#475569]">Nama Lengkap &amp; Gelar</label>
                     <input
                       type="text"
                       required
@@ -351,21 +380,21 @@ export default function LoginPage({ onLoginSuccess }) {
                   </div>
 
                   <div>
-                    <label className="font-bold text-slate-700">NIP / Nomor Induk</label>
+                    <label className="text-[13px] font-medium text-[#475569]">NIP / Nomor Induk</label>
                     <input
                       type="text"
                       required
                       placeholder="198501012010011001"
                       value={regNip}
                       onChange={(e) => setRegNip(e.target.value)}
-                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 font-mono text-sm"
+                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 tabular-nums text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="font-bold text-slate-700">Email Aktif</label>
+                    <label className="text-[13px] font-medium text-[#475569]">Email Aktif</label>
                     <input
                       type="email"
                       required
@@ -377,21 +406,31 @@ export default function LoginPage({ onLoginSuccess }) {
                   </div>
 
                   <div>
-                    <label className="font-bold text-slate-700">Buat Kata Sandi (Min. 6 Karakter)</label>
-                    <input
-                      type="text"
-                      required
-                      minLength={6}
-                      placeholder="pasaman2026"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      className="mt-1 h-10 w-full rounded-xl border border-slate-300 px-3 font-mono text-sm"
-                    />
+                    <label className="text-[13px] font-medium text-[#475569]">Buat Kata Sandi (Min. 6 Karakter)</label>
+                    <div className="relative mt-1">
+                      <input
+                        type={showRegPass ? "text" : "password"}
+                        required
+                        minLength={6}
+                        placeholder="pasaman2026"
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        className="h-10 w-full rounded-xl border border-slate-300 pl-3 pr-10 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegPass((v) => !v)}
+                        title={showRegPass ? "Sembunyikan sandi" : "Lihat sandi"}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      >
+                        {showRegPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700">Koordinator Penyuluh Atasan Langsung</label>
+                  <label className="text-[13px] font-medium text-[#475569]">Koordinator Penyuluh Atasan Langsung</label>
                   <select
                     required
                     value={regKoordinatorId}
@@ -408,7 +447,7 @@ export default function LoginPage({ onLoginSuccess }) {
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700">Pilih Wilayah Kecamatan Binaan Anda</label>
+                  <label className="text-[13px] font-medium text-[#475569]">Pilih Wilayah Kecamatan Binaan Anda</label>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {KECAMATAN_PASAMAN.map((kec) => {
                       const active = regKecamatan.includes(kec);
