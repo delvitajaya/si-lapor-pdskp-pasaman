@@ -78,7 +78,7 @@ export default function LoginPage({ onLoginSuccess }) {
         if (error) throw error;
         const row = Array.isArray(data) ? data[0] : data;
         if (!row?.full_email) {
-          throw new Error("NIP tidak ditemukan di database. Hubungi Admin BIDANG PDSPKP.");
+          throw new Error("NIP tidak ditemukan di database. Hubungi Admin Bidang PDS - DPP Kabupaten Pasaman.");
         }
         setFoundHint(row);
         targetEmail = row.full_email;
@@ -127,7 +127,7 @@ export default function LoginPage({ onLoginSuccess }) {
       });
       if (profErr) throw profErr;
 
-      toast.success("Pendaftaran berhasil dikirim! Hubungi Admin/Kabid PDSPKP untuk mengaktifkan akun Anda.");
+      toast.success("Pendaftaran berhasil dikirim! Hubungi Admin Bidang PDS - DPP Kabupaten Pasaman untuk mengaktifkan akun Anda.");
       setRegNama("");
       setRegNip("");
       setRegEmail("");
@@ -141,20 +141,20 @@ export default function LoginPage({ onLoginSuccess }) {
     }
   };
   return (
-    <div className="grid min-h-screen w-full lg:grid-cols-2">
-      {/* PANEL KIRI (50%): IDENTITAS & ILUSTRASI PERIKANAN PASAMAN */}
-      <div className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950 via-sky-950 to-emerald-950 p-7 text-white sm:p-12 lg:p-14">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-sky-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl" />
+    <div className="grid min-h-screen w-full bg-[#F8FAFC] lg:grid-cols-2">
+      {/* PANEL KIRI (50%): IDENTITAS & ILUSTRASI PERIKANAN PASAMAN (NAVY -> SKY-700) */}
+      <div className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#0C4A6E] to-[#0369A1] p-7 text-white sm:p-12 lg:p-14">
+        <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-sky-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-cyan-300/15 blur-3xl" />
 
         <div className="relative z-10 flex items-center gap-3">
-          <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-200">
+          <span className="rounded-full border border-sky-300/35 bg-sky-400/15 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-sky-100">
             Sistem Terpadu Kabupaten Pasaman
           </span>
         </div>
 
         <div className="relative z-10 my-8 max-w-lg lg:my-0">
-          <div className="inline-block rounded-3xl border border-white/20 bg-white p-2.5 shadow-2xl">
+          <div className="inline-block rounded-3xl border border-white/25 bg-white p-2.5 shadow-2xl">
             <img
               src="/logo-pena-pds.png"
               alt="Logo PENA PDS Pasaman"
@@ -165,27 +165,27 @@ export default function LoginPage({ onLoginSuccess }) {
           <h1 className="mt-6 text-3xl font-black tracking-tight text-white sm:text-4xl">
             PENA PDS PASAMAN
           </h1>
-          <p className="mt-2.5 text-base font-bold leading-snug text-emerald-200 sm:text-lg">
+          <p className="mt-2.5 text-base font-bold leading-snug text-sky-200 sm:text-lg">
             Pelaporan Elektronik Kinerja dan Data Bidang Peningkatan Daya Saing
           </p>
-          <p className="mt-1 text-sm font-semibold text-sky-200/90">
+          <p className="mt-1 text-sm font-semibold text-slate-200">
             Dinas Perikanan dan Pangan Kabupaten Pasaman
           </p>
 
           <div className="mt-8 hidden space-y-3 border-t border-white/15 pt-6 sm:block">
-            <div className="flex items-center gap-3 text-xs text-slate-200">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-emerald-300">
+            <div className="flex items-center gap-3 text-xs text-slate-100">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-sky-300">
                 <FileSpreadsheet className="h-4 w-4" />
               </div>
               <span>7 Modul Pelaporan Lapangan &amp; Impor Template Excel Terintegrasi</span>
             </div>
-            <div className="flex items-center gap-3 text-xs text-slate-200">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-sky-300">
+            <div className="flex items-center gap-3 text-xs text-slate-100">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-cyan-300">
                 <BadgeCheck className="h-4 w-4" />
               </div>
               <span>Validasi Berjenjang Penyuluh, Koordinator &amp; Kepala Bidang</span>
             </div>
-            <div className="flex items-center gap-3 text-xs text-slate-200">
+            <div className="flex items-center gap-3 text-xs text-slate-100">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-amber-300">
                 <Printer className="h-4 w-4" />
               </div>
@@ -194,8 +194,9 @@ export default function LoginPage({ onLoginSuccess }) {
           </div>
         </div>
 
-        <div className="relative z-10 text-xs text-slate-400">
-          © {new Date().getFullYear()} Bidang PDSPKP — Dinas Perikanan dan Pangan Kabupaten Pasaman
+        <div className="relative z-10 text-xs leading-relaxed text-sky-100/80">
+          <p className="font-bold text-white">© 2026 Bidang Peningkatan Daya Saing (PDS)</p>
+          <p>Dinas Perikanan dan Pangan Kabupaten Pasaman</p>
         </div>
       </div>
 
@@ -222,7 +223,7 @@ export default function LoginPage({ onLoginSuccess }) {
                     placeholder="Masukkan NIP (18 digit) atau Email resmi"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-slate-50/60 px-3.5 text-sm font-medium text-slate-900 transition-colors focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-[#F8FAFC] px-3.5 text-sm font-medium text-slate-900 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -237,7 +238,7 @@ export default function LoginPage({ onLoginSuccess }) {
                         setFoundHint(null);
                         setMode("forgot");
                       }}
-                      className="text-xs font-bold text-emerald-700 hover:underline"
+                      className="text-xs font-bold text-[#0369A1] hover:underline"
                     >
                       Lupa Email / Kata Sandi?
                     </button>
@@ -248,14 +249,14 @@ export default function LoginPage({ onLoginSuccess }) {
                     placeholder="Masukkan kata sandi Anda"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-slate-50/60 px-3.5 text-sm font-medium text-slate-900 transition-colors focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-[#F8FAFC] px-3.5 text-sm font-medium text-slate-900 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-extrabold text-white shadow-md transition-colors hover:bg-emerald-800 disabled:opacity-50"
+                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] text-sm font-extrabold text-white shadow-md transition-colors hover:bg-[#0284C7] disabled:opacity-50"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
                   {loading ? "Memverifikasi Akun..." : "Masuk ke Aplikasi"}
@@ -266,7 +267,7 @@ export default function LoginPage({ onLoginSuccess }) {
                   <button
                     type="button"
                     onClick={() => setMode("register")}
-                    className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50/70 py-2.5 text-xs font-extrabold text-emerald-800 transition-colors hover:bg-emerald-100"
+                    className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#0284C7] bg-sky-50/80 py-2.5 text-xs font-extrabold text-[#0369A1] transition-colors hover:bg-sky-100"
                   >
                     <UserPlus className="h-4 w-4" /> Daftar Akun Penyuluh Baru
                   </button>
@@ -292,13 +293,13 @@ export default function LoginPage({ onLoginSuccess }) {
                     placeholder="Ketik NIP (18 digit) atau Email Anda"
                     value={forgotQuery}
                     onChange={(e) => setForgotQuery(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-slate-50/60 px-3.5 text-sm font-medium focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-[#F8FAFC] px-3.5 text-sm font-medium focus:border-[#0284C7] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 {foundHint && (
-                  <div className="flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-900">
-                    <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                  <div className="flex items-start gap-2 rounded-2xl border border-sky-200 bg-sky-50 p-3.5 text-sky-950">
+                    <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0369A1]" />
                     <div>
                       <p className="font-extrabold">Akun Ditemukan: {foundHint.nama_lengkap}</p>
                       <p className="mt-0.5">
@@ -311,15 +312,11 @@ export default function LoginPage({ onLoginSuccess }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-extrabold text-white hover:bg-slate-800 disabled:opacity-50"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] text-sm font-extrabold text-white hover:bg-[#0284C7] disabled:opacity-50"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
                   {loading ? "Memproses..." : "Cek Email & Kirim Link Reset Sandi"}
                 </button>
-
-                <p className="rounded-xl bg-amber-50 p-3 text-[11px] text-amber-900">
-                  Jika email lama sudah tidak aktif, hubungi <b>Admin BIDANG PDSPKP</b> untuk memperbarui email atau membuatkan sandi baru.
-                </p>
 
                 <button
                   type="button"
@@ -399,7 +396,7 @@ export default function LoginPage({ onLoginSuccess }) {
                     required
                     value={regKoordinatorId}
                     onChange={(e) => setRegKoordinatorId(e.target.value)}
-                    className="mt-1 h-10 w-full rounded-xl border border-amber-300 bg-amber-50/50 px-3 text-sm font-semibold"
+                    className="mt-1 h-10 w-full rounded-xl border border-sky-300 bg-sky-50/50 px-3 text-sm font-semibold"
                   >
                     <option value="">-- Pilih Koordinator Penyuluh Anda --</option>
                     {koordinators.map((k) => (
@@ -421,7 +418,7 @@ export default function LoginPage({ onLoginSuccess }) {
                           type="button"
                           onClick={() => toggleRegKec(kec)}
                           className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                            active ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 bg-slate-50 text-slate-600"
+                            active ? "border-[#0369A1] bg-[#0369A1] text-white" : "border-slate-300 bg-slate-50 text-slate-600"
                           }`}
                         >
                           {kec}
@@ -434,7 +431,7 @@ export default function LoginPage({ onLoginSuccess }) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-extrabold text-white shadow-md hover:bg-emerald-800 disabled:opacity-50"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] text-sm font-extrabold text-white shadow-md hover:bg-[#0284C7] disabled:opacity-50"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
                   {loading ? "Mengirim Pendaftaran..." : "Kirim Pendaftaran Akun"}
@@ -451,13 +448,19 @@ export default function LoginPage({ onLoginSuccess }) {
             </>
           )}
 
-          <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-[11px] text-slate-600">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
-            <p>
-              {mode === "login"
-                ? "Gunakan Username / NIP resmi yang terdaftar pada Dinas Perikanan dan Pangan Kabupaten Pasaman."
-                : "Setelah mendaftar, akun Penyuluh akan diaktifkan oleh Admin/Kabid PDSPKP sebelum dapat digunakan masuk."}
-            </p>
+          {/* BAGIAN BANTUAN & CATATAN BAWAH (FOOTER) */}
+          <div className="mt-6 space-y-3 border-t border-slate-200 pt-4 text-[11px] text-slate-600">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-sky-200 bg-sky-50/70 p-3 text-slate-700">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0369A1]" />
+              <p>
+                Lupa kata sandi atau belum terdaftar? Silakan hubungi{" "}
+                <b className="text-slate-900">Admin Bidang PDS - DPP Kabupaten Pasaman</b>.
+              </p>
+            </div>
+            <div className="text-center leading-relaxed text-slate-500">
+              <p className="font-bold text-slate-700">© 2026 Bidang Peningkatan Daya Saing (PDS)</p>
+              <p>Dinas Perikanan dan Pangan Kabupaten Pasaman</p>
+            </div>
           </div>
         </div>
       </div>
