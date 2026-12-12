@@ -9,7 +9,6 @@ import {
   Clock,
   AlertCircle,
   FileDown,
-  Fish,
   UserCog,
   Shield,
   Sparkles,
@@ -83,10 +82,14 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-emerald-950 text-white">
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#0F172A] to-[#0369A1] text-white">
         <div className="text-center">
-          <Fish className="mx-auto h-10 w-10 animate-bounce text-emerald-400" />
-          <p className="mt-3 text-sm font-extrabold tracking-wide">Memuat SI-LAPOR BIDANG PDSPKP Kabupaten Pasaman...</p>
+          <img
+            src="/logo-pena-pds.png"
+            alt="Logo PENA PDS"
+            className="mx-auto h-20 w-20 animate-pulse rounded-3xl bg-white p-1.5 shadow-lg"
+          />
+          <p className="mt-3 text-sm font-extrabold tracking-wide">Memuat PENA PDS PASAMAN...</p>
         </div>
       </div>
     );
@@ -98,20 +101,20 @@ export default function App() {
 
   if (!profile || profile.aktif === false) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
         <div className="max-w-md rounded-3xl border bg-white p-7 text-center shadow-lg">
-          <AlertCircle className="mx-auto h-11 w-11 text-amber-600" />
+          <AlertCircle className="mx-auto h-11 w-11 text-amber-500" />
           <h2 className="mt-3 text-lg font-extrabold text-slate-900">
             {profile?.aktif === false ? "Akun Belum Diaktifkan / Nonaktif" : "Profil Akun Belum Terdaftar"}
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
             {profile?.aktif === false
-              ? "Akun Anda sedang menunggu persetujuan aktivasi atau telah dinonaktifkan oleh Admin BIDANG PDSPKP Kabupaten Pasaman."
-              : `User ID Anda: ${session.user.id}. Hubungi Admin BIDANG PDSPKP Kabupaten Pasaman untuk mengaktifkan peran Anda.`}
+              ? "Akun Anda sedang menunggu persetujuan aktivasi atau telah dinonaktifkan oleh Admin Bidang PDS - DPP Kabupaten Pasaman."
+              : `User ID Anda: ${session.user.id}. Hubungi Admin Bidang PDS - DPP Kabupaten Pasaman untuk mengaktifkan peran Anda.`}
           </p>
           <button
             onClick={() => supabase.auth.signOut()}
-            className="mt-5 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-extrabold text-white"
+            className="mt-5 rounded-xl bg-[#0369A1] px-5 py-2.5 text-xs font-extrabold text-white"
           >
             Keluar
           </button>
@@ -165,22 +168,22 @@ export default function App() {
     });
   };
   return (
-    <div className="min-h-screen bg-slate-50/90">
+    <div className="min-h-screen bg-[#F8FAFC]">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-2xs backdrop-blur-md sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-         <img
-           src="/logo-pena-pds.png"
-           alt="Logo PENA PDS Kabupaten Pasaman"
-           className="h-12 w-12 rounded-2xl border border-slate-200 bg-white object-contain p-0.5 shadow-xs"
-         />
+            <img
+              src="/logo-pena-pds.png"
+              alt="Logo PENA PDS Kabupaten Pasaman"
+              className="h-12 w-12 rounded-2xl border border-slate-200 bg-white object-contain p-0.5 shadow-xs"
+            />
             <div>
               <h1 className="text-base font-extrabold leading-tight text-slate-900">
-                SI-LAPOR BIDANG PDSPKP Kabupaten Pasaman
+                PENA PDS PASAMAN
               </h1>
               <p className="text-xs text-slate-500">
                 {profile.nama_lengkap} ·{" "}
-                <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 font-extrabold uppercase text-emerald-700">
+                <span className="rounded-md bg-sky-50 px-1.5 py-0.5 font-extrabold uppercase text-[#0369A1]">
                   {profile.role.replace("_", " ")}
                 </span>
               </p>
@@ -189,13 +192,13 @@ export default function App() {
 
           <div className="flex flex-wrap items-center gap-2">
             {isSuperAdmin && (
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-purple-300 bg-purple-50 px-2.5 py-1.5 text-xs">
-                <Shield className="h-3.5 w-3.5 text-purple-700" />
-                <span className="font-bold text-purple-900">Mode:</span>
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs">
+                <Shield className="h-3.5 w-3.5 text-[#0369A1]" />
+                <span className="font-bold text-slate-800">Mode:</span>
                 <select
                   value={simRole}
                   onChange={(e) => setSimRole(e.target.value)}
-                  className="bg-transparent font-extrabold text-purple-900 focus:outline-none"
+                  className="bg-transparent font-extrabold text-[#0369A1] focus:outline-none"
                 >
                   <option value="superadmin">Semua Peran (Full)</option>
                   <option value="penyuluh">1. Penyuluh</option>
@@ -212,8 +215,8 @@ export default function App() {
                 onClick={() => setTtdOpen(true)}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
                   profile.ttd_url
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                    : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                    ? "border-sky-300 bg-sky-50 text-[#0369A1] hover:bg-sky-100"
+                    : "border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100"
                 }`}
               >
                 <PenTool className="h-3.5 w-3.5" />
@@ -225,7 +228,7 @@ export default function App() {
               onClick={() => setMyProfileOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
             >
-              <UserCog className="h-3.5 w-3.5 text-blue-700" /> Profil &amp; Sandi
+              <UserCog className="h-3.5 w-3.5 text-[#0284C7]" /> Profil &amp; Sandi
             </button>
 
             <button
@@ -242,46 +245,47 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
-        <div className="mb-6 rounded-3xl border border-emerald-200/80 bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 p-5 text-white shadow-md">
+        {/* BANNER PANDUAN: KARTU PUTIH BERSIH DENGAN GARIS AKSEN BIRU LAUT */}
+        <div className="mb-6 rounded-3xl border border-slate-200 border-l-4 border-l-[#0369A1] bg-white p-5 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-amber-300" />
-              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-200">
-                Panduan Singkat Penggunaan SI-LAPOR PDSPKP
+              <Sparkles className="h-4 w-4 text-[#0284C7]" />
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#0369A1]">
+                Panduan Singkat Penggunaan PENA PDS PASAMAN
               </span>
             </div>
-            <span className="rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold text-emerald-100">
+            <span className="rounded-full bg-sky-50 px-3 py-0.5 text-[11px] font-bold text-[#0369A1]">
               7 Modul Resmi • Bukti Dukung SKP Digital
             </span>
           </div>
 
           <div className="mt-3.5 grid gap-2.5 sm:grid-cols-4">
-            <div className="flex items-start gap-2.5 rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-xs font-extrabold text-slate-950">1</span>
+            <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0369A1] text-xs font-extrabold text-white">1</span>
               <div>
-                <p className="text-xs font-extrabold">Pilih Modul Laporan</p>
-                <p className="mt-0.5 text-[11px] text-emerald-100/90">Klik Buat Laporan &amp; pilih 1 dari 7 jenis laporan bulanan.</p>
+                <p className="text-xs font-extrabold text-slate-900">Pilih Modul Laporan</p>
+                <p className="mt-0.5 text-[11px] text-slate-600">Klik Buat Laporan &amp; pilih 1 dari 7 jenis laporan bulanan.</p>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
-              <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+            <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3">
+              <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-[#0284C7]" />
               <div>
-                <p className="text-xs font-extrabold">Isi / Import Excel</p>
-                <p className="mt-0.5 text-[11px] text-emerald-100/90">Ketik langsung atau unggah Template Excel resmi bulan ini.</p>
+                <p className="text-xs font-extrabold text-slate-900">Isi / Import Excel</p>
+                <p className="mt-0.5 text-[11px] text-slate-600">Ketik langsung atau unggah Template Excel resmi bulan ini.</p>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
-              <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-sky-300" />
+            <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3">
+              <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#0369A1]" />
               <div>
-                <p className="text-xs font-extrabold">Verifikasi Berjenjang</p>
-                <p className="mt-0.5 text-[11px] text-emerald-100/90">Diperiksa Koordinator lalu disahkan &amp; TTD Kepala Bidang.</p>
+                <p className="text-xs font-extrabold text-slate-900">Verifikasi Berjenjang</p>
+                <p className="mt-0.5 text-[11px] text-slate-600">Diperiksa Koordinator lalu disahkan &amp; TTD Kepala Bidang.</p>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 rounded-2xl bg-white/10 p-3 backdrop-blur-xs">
-              <Printer className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
+            <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3">
+              <Printer className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
               <div>
-                <p className="text-xs font-extrabold">Cetak Bukti SKP</p>
-                <p className="mt-0.5 text-[11px] text-emerald-100/90">Unduh PDF SKP bertanda tangan &amp; QR Code sah.</p>
+                <p className="text-xs font-extrabold text-slate-900">Cetak Bukti SKP</p>
+                <p className="mt-0.5 text-[11px] text-slate-600">Unduh PDF SKP bertanda tangan &amp; QR Code sah.</p>
               </div>
             </div>
           </div>
@@ -293,27 +297,27 @@ export default function App() {
               <p className="text-xs font-bold uppercase text-slate-500">Total Laporan Terdata</p>
               <p className="mt-1 font-mono text-2xl font-extrabold text-slate-900">{stats.total}</p>
             </div>
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-50 text-[#0369A1]">
               <FileText className="h-5 w-5" />
             </div>
           </div>
-          <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-amber-50/70 p-4 shadow-2xs">
+          <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-white p-4 shadow-2xs">
             <div>
-              <p className="text-xs font-bold uppercase text-amber-800">
+              <p className="text-xs font-bold uppercase text-amber-700">
                 {["penyuluh", "penyuluh_staf"].includes(activeRole) ? "Status Berjalan" : "Menunggu Verifikasi"}
               </p>
-              <p className="mt-1 font-mono text-2xl font-extrabold text-amber-900">{stats.menunggu}</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-amber-600">{stats.menunggu}</p>
             </div>
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-amber-800">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
               <Clock className="h-5 w-5" />
             </div>
           </div>
-          <div className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-2xs">
+          <div className="flex items-center justify-between rounded-2xl border border-sky-200 bg-white p-4 shadow-2xs">
             <div>
-              <p className="text-xs font-bold uppercase text-emerald-800">Sah &amp; Siap Bukti SKP</p>
-              <p className="mt-1 font-mono text-2xl font-extrabold text-emerald-900">{stats.sah}</p>
+              <p className="text-xs font-bold uppercase text-[#0369A1]">Sah &amp; Siap Bukti SKP</p>
+              <p className="mt-1 font-mono text-2xl font-extrabold text-[#0369A1]">{stats.sah}</p>
             </div>
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-800">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-50 text-[#0284C7]">
               <CheckCircle2 className="h-5 w-5" />
             </div>
           </div>
@@ -323,7 +327,7 @@ export default function App() {
             <button
               onClick={() => setTab("laporan")}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-colors ${
-                tab === "laporan" ? "bg-slate-900 text-white shadow-xs" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                tab === "laporan" ? "bg-[#0F172A] text-white shadow-xs" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
               }`}
             >
               <FileText className="h-4 w-4" /> Daftar Laporan Bulanan
@@ -332,7 +336,7 @@ export default function App() {
               <button
                 onClick={() => setTab("users")}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-colors ${
-                  tab === "users" ? "bg-slate-900 text-white shadow-xs" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                  tab === "users" ? "bg-[#0F172A] text-white shadow-xs" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                 }`}
               >
                 <Users className="h-4 w-4" /> Kelola Akun Penyuluh, Staf &amp; Koordinator
@@ -346,7 +350,7 @@ export default function App() {
                 setSelectedLaporan(null);
                 setModalOpen(true);
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-800"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-[#0284C7]"
             >
               <PlusCircle className="h-4 w-4" /> Buat Laporan Bulanan Baru
             </button>
@@ -370,7 +374,7 @@ export default function App() {
                 <select
                   value={filterJenis}
                   onChange={(e) => setFilterJenis(e.target.value)}
-                  className="h-9 min-w-[210px] flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-extrabold text-slate-800"
+                  className="h-9 min-w-[210px] flex-1 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 text-xs font-extrabold text-slate-800"
                 >
                   <option value="semua">Semua Jenis Laporan (7 Modul)</option>
                   {Object.values(JENIS_LAPORAN_MAP).map((j) => (
@@ -381,7 +385,7 @@ export default function App() {
                 <select
                   value={filterBulan}
                   onChange={(e) => setFilterBulan(Number(e.target.value))}
-                  className="h-9 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold"
+                  className="h-9 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 text-xs font-bold"
                 >
                   <option value={0}>Semua Bulan</option>
                   {NAMA_BULAN.map((b) => (
@@ -392,7 +396,7 @@ export default function App() {
                 <select
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
-                  className="h-9 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold"
+                  className="h-9 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 text-xs font-bold"
                 >
                   <option value="semua">Semua Status Verifikasi</option>
                   {Object.entries(STATUS_LABELS).map(([k, v]) => (
@@ -415,7 +419,7 @@ export default function App() {
                     return (
                       <div
                         key={lap.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-all hover:border-emerald-300 hover:shadow-sm"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-all hover:border-[#0284C7] hover:shadow-sm"
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -431,7 +435,7 @@ export default function App() {
                             <b>{penyuluh?.nama_lengkap || "-"}</b>
                           </p>
                           {lap.nomor_dokumen_skp && (
-                            <p className="font-mono text-[11px] font-bold text-emerald-700">
+                            <p className="font-mono text-[11px] font-bold text-[#0369A1]">
                               No. SKP: {lap.nomor_dokumen_skp}
                             </p>
                           )}
@@ -441,7 +445,7 @@ export default function App() {
                           {lap.status === "disetujui_final" && (
                             <button
                               onClick={() => quickPrintSkp(lap)}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-800"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-3.5 py-2 text-xs font-extrabold text-white shadow-2xs hover:bg-[#0284C7]"
                             >
                               <FileDown className="h-3.5 w-3.5" /> PDF SKP
                             </button>
@@ -455,11 +459,11 @@ export default function App() {
                           >
                             {lap.status === "disetujui_final" ? (
                               <>
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" /> Lihat Detail
+                                <CheckCircle2 className="h-3.5 w-3.5 text-[#0369A1]" /> Lihat Detail
                               </>
                             ) : (
                               <>
-                                <Clock className="h-3.5 w-3.5 text-amber-600" /> Buka &amp; Proses
+                                <Clock className="h-3.5 w-3.5 text-amber-500" /> Buka &amp; Proses
                               </>
                             )}
                           </button>
@@ -472,6 +476,11 @@ export default function App() {
             </div>
           </>
         )}
+
+        <footer className="mt-10 border-t border-slate-200 pt-5 text-center text-xs text-slate-500">
+          <p className="font-bold text-slate-700">© 2026 Bidang Peningkatan Daya Saing (PDS)</p>
+          <p>Dinas Perikanan dan Pangan Kabupaten Pasaman</p>
+        </footer>
       </main>
 
       <SignaturePadModal
