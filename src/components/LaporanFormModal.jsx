@@ -240,8 +240,9 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     };
 
     XLSX.writeFile(wb, `TEMPLATE_${jenis.toUpperCase()}_${kecamatan}_${blnLabel}_${tahun}_${token.slice(-5)}.xlsx`);
-    toast.success(`Template unik periode ${blnLabel} ${tahun} (${token}) berhasil diunduh!`);
+    toast.success(`Template Excel periode ${blnLabel} ${tahun} berhasil diunduh!`);
   };
+
   const handleImportExcel = (e) => {
     const file = e.target.files?.item(0);
     if (!file) return;
@@ -260,7 +261,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         const topText = matrix.slice(0, 4).flat().join(" ");
 
         if (hiddenToken !== expectedToken || !topText.includes(expectedToken)) {
-          toast.error("DITOLAK! File Excel ini bukan template versi terbaru untuk periode/kecamatan ini. Silakan klik 'Template Excel' untuk mengunduh format terbaru!");
+          toast.error("File Excel ditolak karena bukan dari Template resmi periode/kecamatan ini. Silakan klik '1. Unduh Template Excel' terlebih dahulu.");
           e.target.value = "";
           return;
         }
@@ -278,7 +279,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         });
 
         if (!dataRows.length) {
-          toast.error("Baris data masih kosong pada template.");
+          toast.error("Baris data masih kosong pada file Excel Anda.");
           e.target.value = "";
           return;
         }
@@ -343,7 +344,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           : mapped;
 
         setRows(finalMapped);
-        toast.success(`Tiket Template Valid! Berhasil mengimpor ${finalMapped.length} baris data.`);
+        toast.success(`Format Excel sesuai! Berhasil memasukkan ${finalMapped.length} baris data.`);
       } catch (err) {
         toast.error("Gagal membaca file Excel: " + (err?.message || "Gunakan Template Excel resmi bulan ini."));
       }
@@ -510,7 +511,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const stInfo = STATUS_LABELS[status] || STATUS_LABELS.draft;
   return (
     <div className="animate-modal-backdrop fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-xs">
-    <div className="animate-modal-panel flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
+      <div className="animate-modal-panel flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -617,65 +618,164 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               </select>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {canPenyuluhEdit ? (
-              <div className="flex flex-wrap gap-2">
-                {!schema.fixedJenisIkan && (
-                  <button
-                    type="button"
-                    onClick={addRow}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-3 py-2 text-xs font-bold text-white hover:bg-slate-800"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Tambah Baris
-                  </button>
-                )}
-                {!schema.fixedJenisIkan && prevRows.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleCopyMasterOnly}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100"
-                  >
-                    <CopyCheck className="h-3.5 w-3.5" /> Salin Daftar Kelompok ({prevPeriodLabel}) • Angka Kosong
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleDownloadTemplate}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-[#0369A1] hover:bg-sky-100"
-                >
-                  <FileSpreadsheet className="h-3.5 w-3.5" /> Template Excel
-                </button>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-[#0369A1] hover:bg-sky-100">
-                  <Upload className="h-3.5 w-3.5" /> Import Excel (.xlsx)
-                  <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportExcel} className="hidden" />
-                </label>
+          {canPenyuluhEdit && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+                <p className="text-xs font-extrabold text-[#0369A1]">Cara 1: Isi Langsung di Layar</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">Cocok jika data kelompok hanya sedikit.</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {!schema.fixedJenisIkan ? (
+                    <button
+                      type="button"
+                      onClick={addRow}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-3 py-2 text-xs font-bold text-white hover:bg-[#0284C7]"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Tambah Baris
+                    </button>
+                  ) : (
+                    <span className="rounded-lg bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-[#0369A1]">
+                      Daftar 19 Jenis Ikan Baku Tersedia Otomatis
+                    </span>
+                  )}
+                  {!schema.fixedJenisIkan && prevRows.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleCopyMasterOnly}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100"
+                    >
+                      <CopyCheck className="h-3.5 w-3.5" /> Salin Bulan Lalu ({prevPeriodLabel})
+                    </button>
+                  )}
+                </div>
               </div>
-            ) : (
-              <div />
-            )}
 
-            <div className="flex items-center gap-1.5">
-              <span className="mr-1 tabular-nums text-xs text-slate-600">Total: <b>{rows.length}</b> baris</span>
+              <div className="rounded-2xl border border-sky-200 bg-sky-50/40 p-3.5 shadow-2xs">
+                <p className="text-xs font-extrabold text-[#0369A1]">Cara 2: Pakai File Excel (.xlsx)</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">Unduh format bulan ini, isi di Excel, lalu unggah kembali.</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadTemplate}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-white px-3 py-2 text-xs font-bold text-[#0369A1] hover:bg-sky-100"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5" /> 1. Unduh Template Excel
+                  </button>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-2 text-xs font-bold text-white hover:bg-[#0369A1]">
+                    <Upload className="h-3.5 w-3.5" /> 2. Unggah Excel (.xlsx)
+                    <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportExcel} className="hidden" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between">
+            <span className="tabular-nums text-xs font-semibold text-slate-600">
+              Total Data: <b className="text-slate-900">{rows.length}</b> baris
+            </span>
+            <div className="hidden items-center gap-1.5 md:flex">
               <button
                 type="button"
                 onClick={() => scrollTableBy(-360)}
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
-                <ChevronLeft className="h-3.5 w-3.5" /> Kiri
+                <ChevronLeft className="h-3.5 w-3.5" /> Geser Kiri
               </button>
               <button
                 type="button"
                 onClick={() => scrollTableBy(360)}
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
-                Kanan <ChevronRight className="h-3.5 w-3.5" />
+                Geser Kanan <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
 
+          {/* TAMPILAN LAYAR HP (KARTU VERTIKAL SEPERTI GOOGLE FORM) */}
+          <div className="space-y-3 md:hidden">
+            {rows.map((r, rIdx) => (
+              <div key={rIdx} className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-2xs">
+                <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2">
+                  <span className="rounded-lg bg-[#0369A1] px-2.5 py-0.5 tabular-nums text-xs font-extrabold text-white">
+                    Baris #{rIdx + 1}
+                  </span>
+                  {canPenyuluhEdit && !schema.fixedJenisIkan && (
+                    <button
+                      type="button"
+                      onClick={() => removeRow(rIdx)}
+                      className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-xs font-bold text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Hapus
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  {schema.columns.map((c) => {
+                    const computedNum =
+                      c.type === "computed_sum" && Array.isArray(c.sumKeys)
+                        ? c.sumKeys.reduce((acc, k) => acc + (Number(r[k]) || 0), 0)
+                        : null;
+                    const rawVal = c.type === "computed_sum" ? computedNum : (r[c.key] ?? "");
+                    const badge = formatBadgeSatuan(c, rawVal);
+
+                    return (
+                      <div key={c.key}>
+                        <label className="text-xs font-semibold text-[#475569]">{c.label}</label>
+                        {c.fixed ? (
+                          <div className="mt-1 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-extrabold text-slate-900">
+                            {String(rawVal || "-")}
+                          </div>
+                        ) : c.type === "computed_sum" ? (
+                          <div className="mt-1 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 tabular-nums text-sm font-extrabold text-[#0369A1]">
+                            {computedNum === 0 ? "-" : computedNum.toLocaleString("id-ID")}
+                          </div>
+                        ) : canPenyuluhEdit ? (
+                          <div>
+                            {c.type === "select" ? (
+                              <select
+                                value={String(rawVal)}
+                                onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
+                                className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
+                              >
+                                <option value="">-- Pilih --</option>
+                                {(c.options || []).map((opt) => (
+                                  <option key={opt} value={opt}>{opt}</option>
+                                ))}
+                              </select>
+                            ) : (
+                              <input
+                                type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
+                                placeholder={c.type === "phone" ? "0812..." : ""}
+                                value={String(rawVal)}
+                                onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
+                                className={`mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm ${
+                                  c.type === "number" ? "tabular-nums font-semibold" : ""
+                                }`}
+                              />
+                            )}
+                            {badge && (
+                              <span className="mt-0.5 block tabular-nums text-[11px] font-bold text-[#0369A1]">
+                                {badge}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="mt-0.5 text-sm font-semibold text-slate-900">
+                            {badge || String(rawVal || "-")}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* TAMPILAN LAYAR LAPTOP / DESKTOP (TABEL HORIZONTAL STICKY COLUMN) */}
           <div
             ref={tableScrollRef}
-            className="max-h-[54vh] overflow-auto rounded-2xl border border-slate-200 shadow-inner"
+            className="hidden max-h-[54vh] overflow-auto rounded-2xl border border-slate-200 shadow-inner md:block"
           >
             <table className="w-full border-collapse text-left text-[13px]">
               <thead className="sticky top-0 z-20 bg-slate-100 text-xs font-bold text-slate-700 shadow-2xs">
@@ -817,6 +917,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             </div>
           )}
         </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-[#F8FAFC] px-5 py-3.5">
           <button
             type="button"
