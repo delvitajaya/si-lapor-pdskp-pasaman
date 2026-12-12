@@ -43,7 +43,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const status = existingLaporan?.status || "draft";
 
   const canPenyuluhEdit =
-    ["penyuluh", "superadmin"].includes(profile.role) &&
+    ["penyuluh", "penyuluh_staf", "superadmin"].includes(profile.role) &&
     (!existingLaporan || ["draft", "revisi_koordinator", "revisi_kabid"].includes(status));
 
   const canKoordinatorVerify =
@@ -608,7 +608,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 onChange={(e) => setKecamatan(e.target.value)}
                 className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-2.5 text-xs font-bold"
               >
-                {(profile.role === "penyuluh" && profile.kecamatan_binaan?.length
+                {(["penyuluh", "penyuluh_staf"].includes(profile.role) && profile.kecamatan_binaan?.length
                   ? profile.kecamatan_binaan
                   : KECAMATAN_PASAMAN
                 ).map((k) => (
