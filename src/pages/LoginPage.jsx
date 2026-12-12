@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ShieldCheck, LogIn, Loader2, Fish, UserPlus, ArrowLeft, KeyRound, MailCheck } from "lucide-react";
+import { ShieldCheck, LogIn, Loader2, UserPlus, ArrowLeft, KeyRound, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 import { createProvisionClient, supabase } from "../lib/supabase";
 import { KECAMATAN_PASAMAN } from "../lib/formSchemas";
@@ -132,12 +132,11 @@ export default function LoginPage({ onLoginSuccess }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-emerald-950 p-4">
       <div className={`w-full ${mode === "register" ? "max-w-xl" : "max-w-md"} rounded-3xl border border-white/15 bg-white p-6 shadow-2xl sm:p-8`}>
-          <img
-            src="/logo-pena-pds.png"
-            alt="Logo PENA PDS Kabupaten Pasaman"
-            className="mx-auto h-24 w-24 rounded-3xl border border-slate-200 bg-white object-contain p-1.5 shadow-md"
-          />
-        
+        <img
+          src="/logo-pena-pds.png"
+          alt="Logo PENA PDS Kabupaten Pasaman"
+          className="mx-auto h-24 w-24 rounded-3xl border border-slate-200 bg-white object-contain p-1.5 shadow-md"
+        />
         <h1 className="mt-3 text-center text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
           SI-LAPOR BIDANG PDSPKP
         </h1>
