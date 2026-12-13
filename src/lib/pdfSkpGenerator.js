@@ -79,6 +79,10 @@ function formatPdfCellValue(col, rawVal) {
     const num = Number(rawVal);
     if (Number.isNaN(num)) return String(rawVal);
     const s = num.toLocaleString("id-ID");
+    if (col.format === "ton_bln") {
+      const ton = (num / 1000).toLocaleString("id-ID", { maximumFractionDigits: 3 });
+      return `${ton} Ton/bln`;
+    }
     if (col.format === "kg_bln") return `${s} kg/bln`;
     if (col.format === "kg_bln_cap") return `${s} Kg/bln`;
     if (col.format === "kg") return `${s} Kg`;
