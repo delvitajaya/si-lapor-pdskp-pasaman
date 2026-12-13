@@ -6,7 +6,7 @@ import "./index.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <Toaster position="top-center" richColors closeButton duration={1500} />
+    <Toaster position="top-center" richColors closeButton duration={1000} />
     <App />
   </StrictMode>
 );
