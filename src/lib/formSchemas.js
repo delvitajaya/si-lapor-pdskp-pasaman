@@ -167,10 +167,10 @@ export const JENIS_LAPORAN_MAP = {
       { key: "ppl_nagari", label: "PPL Nagari" },
     ],
   },
-  stok_ikan: {
+    stok_ikan: {
     kode: "stok_ikan",
-    label: "Data Ketersediaan Stok Ikan (Toke & Cold Storage)",
-    judulResmi: "DATA KETERSEDIAAN STOK IKAN (TOKE & COLD STORAGE) KABUPATEN PASAMAN",
+    label: "Data Ketersediaan Stok Ikan (Toke & Cold Storages)",
+    judulResmi: "DATA KETERSEDIAAN STOK IKAN (TOKE & COLD STORAGES) KABUPATEN PASAMAN",
     pageSize: "a4",
     columns: [
       { key: "nama_toke", label: "Nama Toke", required: true },
@@ -182,8 +182,9 @@ export const JENIS_LAPORAN_MAP = {
         options: IKAN_STOK_TOKE_LIST,
         required: true,
       },
-      { key: "stok_kg", label: "Stok Ikan (Kg)", type: "number", format: "kg" },
-      { key: "asal_ikan", label: "Asal Ikan" },
+      { key: "stok_kg", label: "Rata-rata Ikan Terjual (kg/bln)", type: "number", format: "ton_bln" },
+      { key: "harga_ikan", label: "Harga Ikan (Rp/kg)", type: "number", format: "rp_kg_nospace" },
+      { key: "asal_ikan", label: "Tujuan/Daerah Pemasaran" },
       { key: "keterangan", label: "Keterangan" },
     ],
   },
