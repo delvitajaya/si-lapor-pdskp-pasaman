@@ -6,6 +6,7 @@ import { supabase } from "../lib/supabase";
 import { JENIS_LAPORAN_MAP, KECAMATAN_PASAMAN, NAMA_BULAN, STATUS_LABELS } from "../lib/formSchemas";
 import { generateSkpPdf } from "../lib/pdfSkpGenerator";
 import { addToOfflineQueue } from "../lib/offlineQueue";
+import { downloadFileUniversal } from "../lib/nativeDownload";
 
 const formatBadgeSatuan = (col, val) => {
   if (val === "" || val === undefined || val === null) return "";
@@ -389,7 +390,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const addRow = () => setRows((prev) => [...prev, makeEmptyRow()]);
   const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [makeEmptyRow()]));
 
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
     const token = buildTemplateToken();
     const blnLabel = NAMA_BULAN.find((b) => b.value === Number(bulan))?.label || bulan;
     const editableCols = schema.columns.filter((c) => c.type !== "computed_sum");
@@ -440,8 +441,12 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       Sheets: [{ name: "Data_Laporan", Hidden: 0 }, { name: "_PDSPKP_LOCK", Hidden: 2 }],
     };
 
-    XLSX.writeFile(wb, `TEMPLATE_${jenis.toUpperCase()}_${kecamatan}_${blnLabel}_${tahun}_${token.slice(-5)}.xlsx`);
-    toast.success(`Template Excel periode ${blnLabel} ${tahun} berhasil diunduh!`);
+    const wbArray = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    await downloadFileUniversal(
+      wbArray,
+      `TEMPLATE_${jenis.toUpperCase()}_${kecamatan}_${blnLabel}_${tahun}_${token.slice(-5)}.xlsx`,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
   };
   const handleImportExcel = (e) => {
     const file = e.target.files?.item(0);
@@ -486,7 +491,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           e.target.value = "";
           return;
         }
-
         const editableCols = schema.columns.filter((c) => c.type !== "computed_sum");
         const mapped = dataRows.map((arrRow, rIdx) => {
           const obj = {};
@@ -735,8 +739,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   };
 
   const handleDownloadPdf = async () => {
-    const penyuluh = profiles.find((p) => p.id === (existingLaporan?.penyuluh_id || profile.id));
-    const koordinator = profiles.find((p) => p.id === (existingLaporan?.koordinator_id || profile.koordinator_id));
     const kabid =
       profiles.find((p) => p.id === existingLaporan?.kabid_id) ||
       profiles.find((p) => p.role === "kabid" || p.role === "superadmin");
@@ -749,8 +751,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         status: "draft",
       },
       items: rows,
-      penyuluh,
-      koordinator,
       kabid,
     });
   };
@@ -803,7 +803,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
           <div className="grid gap-3 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 sm:grid-cols-4">
             <div className="sm:col-span-2">
-              <label className="text-[13px] font-medium text-[#475569]">Jenis Laporan Bulanan (7 Modul)</label>
+              <label className="text-[13px] font-medium text-[#475569]">Jenis Laporan Bulanan (8 Modul)</label>
               <select
                 disabled={!canPenyuluhEdit || isEdit}
                 value={jenis}
@@ -865,7 +865,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               </select>
             </div>
           </div>
-
           {canPenyuluhEdit && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
@@ -946,7 +945,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               </button>
             </div>
           </div>
-          {/* TAMPILAN LAYAR HP (KARTU VERTIKAL) */}
           <div className="space-y-3 md:hidden">
             {rows.map((r, rIdx) => (
               <div key={rIdx} className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-2xs">
@@ -1039,7 +1037,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               </div>
             ))}
           </div>
-          {/* TAMPILAN LAYAR LAPTOP / DESKTOP (TABEL HORIZONTAL STICKY COLUMN) */}
           <div
             ref={tableScrollRef}
             className="hidden max-h-[54vh] overflow-auto rounded-2xl border border-slate-200 shadow-inner md:block"
