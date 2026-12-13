@@ -8,51 +8,19 @@ import { supabase } from "./supabase";
 const DEFAULT_KOP = {
   baris_1: "PEMERINTAH KABUPATEN PASAMAN",
   baris_2: "DINAS PERIKANAN DAN PANGAN",
-  baris_3: "BIDANG PENGOLAHAN DAN DAYA SAING PRODUK KELAUTAN DAN PERIKANAN (PDSPKP)",
-  alamat: "Jl. Jenderal Sudirman, Lubuk Sikaping, Kabupaten Pasaman, Sumatera Barat 26318",
-  kontak: "Email: diskanpangan@pasamankab.go.id | Website: www.pasamankab.go.id",
-  logo_url: "",
+  alamat: "Jl. Ratulangi No. 05 Lubuk Sikaping Kode Pos 26318",
+  kontak: "Website: http://pasamankab.go.id   E-mail: diskan@pasamankab.go.id",
+  logo_url: "/logo-pasaman.png",
 };
 
 async function fetchKopSettings() {
   try {
     const { data } = await supabase.from("app_settings").select("*").eq("id", 1).single();
-    return data ? { ...DEFAULT_KOP, ...data } : DEFAULT_KOP;
+    return { ...DEFAULT_KOP, ...(data || {}) };
   } catch {
     return DEFAULT_KOP;
   }
 }
-
-const calcComputedVal = (col, rowObj) => {
-  if (col.type === "computed_sum" && Array.isArray(col.sumKeys)) {
-    return col.sumKeys.reduce((acc, k) => acc + (Number(rowObj[k]) || 0), 0);
-  }
-  return rowObj[col.key];
-};
-
-const formatCellValue = (col, raw) => {
-  if (col.type === "computed_sum") {
-    const n = Number(raw) || 0;
-    return n === 0 ? "-" : n.toLocaleString("id-ID");
-  }
-  if (raw === "" || raw === undefined || raw === null) return "";
-  if (col.type === "phone") {
-    const s = String(raw).trim();
-    return /^8\d{7,}$/.test(s) ? `0${s}` : s;
-  }
-  if (col.type === "number") {
-    const n = Number(raw);
-    if (Number.isNaN(n)) return String(raw);
-    const numStr = n.toLocaleString("id-ID");
-    if (col.format === "kg_bln") return `${numStr} kg/bln`;
-    if (col.format === "kg_bln_cap") return `${numStr} Kg/bln`;
-    if (col.format === "rp_plain") return `Rp${numStr}`;
-    if (col.format === "rp_kg_nospace") return `Rp ${numStr},-/kg`;
-    if (col.format === "rp_kg_space") return `Rp ${numStr},- /kg`;
-    return numStr;
-  }
-  return String(raw);
-};
 
 async function urlToDataUrl(url) {
   if (!url) return null;
@@ -68,6 +36,7 @@ async function urlToDataUrl(url) {
     return null;
   }
 }
+
 async function drawOfficialKop(doc, kop) {
   const pageW = doc.internal.pageSize.getWidth();
   const logoImg = await urlToDataUrl(kop.logo_url);
@@ -104,326 +73,355 @@ async function drawOfficialKop(doc, kop) {
 
   return lineY + 7;
 }
-
-export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, kabid }) {
-  const schema = JENIS_LAPORAN_MAP[laporan.jenis_laporan];
-  if (!schema) throw new Error("Jenis laporan tidak dikenali");
-
-  const kop = await fetchKopSettings();
-  const bulanObj = NAMA_BULAN.find((b) => b.value === Number(laporan.bulan));
-  const bulanNama = bulanObj ? bulanObj.label : String(laporan.bulan);
-  const isAki = laporan.jenis_laporan === "aki";
-  const pageFormat = schema?.pageSize === "f4" ? [215, 330] : "a4";
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: pageFormat });
-  const pageW = doc.internal.pageSize.getWidth();
-
-  const afterKopY = await drawOfficialKop(doc, kop);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
-  doc.text(schema.judulPdf, pageW / 2, afterKopY, { align: "center" });
-
-  doc.setFontSize(9.5);
-  doc.text(`BULAN ${bulanNama} ${laporan.tahun}`, pageW / 2, afterKopY + 5, { align: "center" });
-
-  doc.setFontSize(8.5);
-  doc.setFont("helvetica", "normal");
-  const infoStartY = afterKopY + 11;
-  doc.text(`Wilayah / Kecamatan : ${laporan.kecamatan}`, 14, infoStartY);
-  doc.text(`Penyuluh Perikanan   : ${penyuluh?.nama_lengkap || "-"} (NIP. ${penyuluh?.nip || "-"})`, 14, infoStartY + 4.5);
-  if (laporan.nomor_dokumen_skp) {
-    doc.setFont("helvetica", "bold");
-    doc.text(`No. Validasi SKP : ${laporan.nomor_dokumen_skp}`, pageW - 14, infoStartY, { align: "right" });
+function formatPdfCellValue(col, rawVal) {
+  if (rawVal === undefined || rawVal === null || String(rawVal).trim() === "") return "-";
+  if (col.type === "number" || col.type === "computed_sum") {
+    const num = Number(rawVal);
+    if (Number.isNaN(num)) return String(rawVal);
+    const s = num.toLocaleString("id-ID");
+    if (col.format === "kg_bln") return `${s} kg/bln`;
+    if (col.format === "kg_bln_cap") return `${s} Kg/bln`;
+    if (col.format === "kg") return `${s} Kg`;
+    if (col.format === "orang") return `${s} Org`;
+    if (col.format === "ekor") return `${s} Ekor/Bln`;
+    if (col.format === "rp_ekor") return `Rp ${s},-/Ekor`;
+    if (col.format === "rp_plain") return `Rp ${s}`;
+    if (col.format === "rp_kg_nospace") return `Rp ${s},-/kg`;
+    if (col.format === "rp_kg_space") return `Rp ${s},- /kg`;
+    return s;
   }
-  const cols = [{ header: "NO", dataKey: "no" }, ...schema.columns.map((c) => ({ header: c.label, dataKey: c.key }))];
+  return String(rawVal);
+}
 
-  const bodyRows = items.map((rowObj, idx) => {
-    const r = { no: idx + 1 };
-    schema.columns.forEach((c) => {
-      r[c.key] = formatCellValue(c, calcComputedVal(c, rowObj));
-    });
-    return r;
+function buildTableData(schema, items) {
+  const cols = schema.columns;
+  const head = [["No", ...cols.map((c) => c.label)]];
+  const sums = {};
+  cols.forEach((c) => {
+    if (c.type === "number" || c.type === "computed_sum") sums[c.key] = 0;
   });
 
-  const totalRow = { no: "" };
+  const body = items.map((row, idx) => {
+    const cells = cols.map((c) => {
+      const val =
+        c.type === "computed_sum" && Array.isArray(c.sumKeys)
+          ? c.sumKeys.reduce((acc, k) => acc + (Number(row[k]) || 0), 0)
+          : row[c.key];
+      if (sums[c.key] !== undefined && val !== "" && val !== undefined && val !== null) {
+        const num = Number(val);
+        if (!Number.isNaN(num)) sums[c.key] += num;
+      }
+      return formatPdfCellValue(c, val);
+    });
+    return [idx + 1, ...cells];
+  });
+
+  const hasNumeric = Object.keys(sums).length > 0 && !schema.fixedJenisIkan;
+  if (hasNumeric && items.length > 0) {
+    const totalRow = [
+      "",
+      ...cols.map((c, idx) => {
+        if (idx === 0) return "JUMLAH / TOTAL";
+        if (sums[c.key] !== undefined) return formatPdfCellValue(c, sums[c.key]);
+        return "";
+      }),
+    ];
+    body.push(totalRow);
+  }
+
+  return { head, body, hasTotalRow: hasNumeric && items.length > 0 };
+}
+
+function buildColumnStyles(schema) {
+  const styles = {
+    0: { cellWidth: 8, halign: "center" },
+  };
   schema.columns.forEach((c, idx) => {
-    if (idx === 0) {
-      totalRow[c.key] = "Total";
-    } else if (c.sum) {
-      const sumVal = items.reduce((acc, it) => acc + (Number(calcComputedVal(c, it)) || 0), 0);
-      totalRow[c.key] = sumVal === 0 ? "-" : sumVal.toLocaleString("id-ID");
-      if (c.format) totalRow[c.key] = formatCellValue(c, sumVal);
-    } else {
-      totalRow[c.key] = "";
+    const colIndex = idx + 1;
+    if (c.type === "number" || c.type === "computed_sum") {
+      styles[colIndex] = { halign: "right" };
+    } else if (c.type === "phone") {
+      styles[colIndex] = { halign: "center", cellWidth: 23 };
+    } else if (c.key === "ukuran_cm") {
+      styles[colIndex] = { halign: "center", cellWidth: 16 };
+    } else if (c.key === "kondisi") {
+      styles[colIndex] = { halign: "center", cellWidth: 18 };
     }
   });
-  bodyRows.push(totalRow);
+  return styles;
+}
+export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, kabid }) {
+  const schema = JENIS_LAPORAN_MAP[laporan.jenis_laporan] || JENIS_LAPORAN_MAP.pengolahan_ikan;
+  const pageFormat = schema.pageSize === "f4" ? [215, 330] : "a4";
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: pageFormat });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const kop = await fetchKopSettings();
 
-  const akiHeadRows = isAki
-    ? [
-        [
-          { content: "No", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
-          { content: "Jenis Ikan", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
-          { content: "Instansi", colSpan: 5, styles: { halign: "center", valign: "middle" } },
-          { content: "Total (Kg)", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
-        ],
-        ["SPPG", "Lapas", "Lembaga\nPendidikan", "PMM 1\n(Tetap)", "Rumah\nSakit"],
-      ]
-    : undefined;
+  let y = await drawOfficialKop(doc, kop);
+
+  const blnLabel = NAMA_BULAN.find((b) => b.value === Number(laporan.bulan))?.label || laporan.bulan;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.text(schema.judulResmi, pageW / 2, y, { align: "center" });
+  y += 5;
+
+  doc.setFontSize(9);
+  doc.setFont("helvetica", "normal");
+  doc.text(
+    `Kecamatan: ${laporan.kecamatan}   |   Periode: ${blnLabel} ${laporan.tahun}   |   Status: ${
+      laporan.status === "disetujui_final" ? "SAH / TERVALIDASI SKP" : "DRAFT PRATINJAU"
+    }`,
+    pageW / 2,
+    y,
+    { align: "center" }
+  );
+  y += 4.5;
+
+  if (laporan.nomor_dokumen_skp) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    doc.text(`Nomor Dokumen SKP: ${laporan.nomor_dokumen_skp}`, pageW / 2, y, { align: "center" });
+    y += 4;
+  }
+
+  const { head, body, hasTotalRow } = buildTableData(schema, items);
+  const isCompactTable = schema.columns.length >= 10;
 
   autoTable(doc, {
-    startY: infoStartY + 8,
-    columns: cols,
-    head: akiHeadRows,
-    body: bodyRows,
+    startY: y + 1,
+    head,
+    body,
+    margin: { left: 12, right: 12 },
     theme: "grid",
     styles: {
-      fontSize: isAki ? 8 : 7.5,
-      cellPadding: 2,
-      textColor: "#0f172a",
-      lineColor: "#334155",
-      lineWidth: 0.25,
+      font: "helvetica",
+      fontSize: isCompactTable ? 6.5 : 7.5,
+      cellPadding: isCompactTable ? 1.4 : 1.8,
+      overflow: "linebreak",
       valign: "middle",
+      lineColor:,
+      lineWidth: 0.2,
+      textColor:,
     },
     headStyles: {
-      fillColor: isAki ? "#ffffff" : "#e2e8f0",
-      textColor: "#0f172a",
+      fillColor:,
+      textColor: 255,
       fontStyle: "bold",
+      fontSize: isCompactTable ? 6.5 : 7.5,
       halign: "center",
+      valign: "middle",
     },
+    columnStyles: buildColumnStyles(schema),
     didParseCell: (data) => {
-      if (data.row.index === bodyRows.length - 1) {
+      if (hasTotalRow && data.section === "body" && data.row.index === body.length - 1) {
         data.cell.styles.fontStyle = "bold";
-        if (!isAki) data.cell.styles.fillColor = "#f1f5f9";
-      }
-      if (data.column.dataKey === "no") {
-        data.cell.styles.halign = "center";
-      } else if (isAki && data.column.dataKey !== "jenis_ikan" && data.section === "body") {
-        data.cell.styles.halign = "right";
+        data.cell.styles.fillColor =;
       }
     },
   });
 
-  let finalY = (doc.lastAutoTable?.finalY || 140) + 10;
-  if (finalY > (isAki ? 245 : 165)) {
-    doc.addPage();
-    finalY = 20;
+  let finalY = (doc.lastAutoTable?.finalY || y + 20) + 8;
+  if (finalY + 42 > pageH) {
+    doc.addPage(pageFormat, "landscape");
+    finalY = 18;
   }
 
-  const tglSah = laporan.tgl_validasi_kabid
-    ? new Date(laporan.tgl_validasi_kabid).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" })
-    : new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+  const tglText = laporan.tgl_validasi_kabid
+    ? new Date(laporan.tgl_validasi_kabid).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
-  const jabatanTerpilih = kabid?.jabatan || "Kabid PDSPKP";
-  const rightX = pageW - 82;
+  const col1X = 38;
+  const col2X = pageW / 2;
+  const col3X = pageW - 48;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
-  doc.text(`Lubuk Sikaping, ${tglSah}`, rightX, finalY);
-  doc.text(jabatanTerpilih, rightX, finalY + 5);
+  doc.text("Penyuluh Perikanan,", col1X, finalY + 4, { align: "center" });
+  doc.text("Mengetahui,", col2X, finalY, { align: "center" });
+  doc.text("Koordinator Penyuluh,", col2X, finalY + 4, { align: "center" });
+  doc.text(`Lubuk Sikaping, ${tglText}`, col3X, finalY, { align: "center" });
+  doc.text(`Menyetujui, ${kabid?.jabatan || "Kabid PDSPKP"}`, col3X, finalY + 4, { align: "center" });
 
-  const ttdKabidImg = await urlToDataUrl(laporan.ttd_kabid_url || kabid?.ttd_url);
-  if (ttdKabidImg) {
-    doc.addImage(ttdKabidImg, "PNG", rightX + 2, finalY + 6.5, 38, 17);
+  if (laporan.status === "disetujui_final" && (laporan.ttd_kabid_url || kabid?.ttd_url)) {
+    const ttdImg = await urlToDataUrl(laporan.ttd_kabid_url || kabid?.ttd_url);
+    if (ttdImg) {
+      doc.addImage(ttdImg, "PNG", col3X - 18, finalY + 5, 36, 16);
+    }
   }
 
+  const nameY = finalY + 25;
   doc.setFont("helvetica", "bold");
-  doc.text(kabid?.nama_lengkap || "SAHLAN SIREGAR, S.Pi", rightX, finalY + 27);
+  doc.text(penyuluh?.nama_lengkap || "....................................", col1X, nameY, { align: "center" });
+  doc.text(koordinator?.nama_lengkap || "....................................", col2X, nameY, { align: "center" });
+  doc.text(kabid?.nama_lengkap || "....................................", col3X, nameY, { align: "center" });
+
   doc.setFont("helvetica", "normal");
-  doc.text(`NIP. ${kabid?.nip || "198404042010011018"}`, rightX, finalY + 31.5);
+  doc.setFontSize(8);
+  doc.text(`NIP. ${penyuluh?.nip || "-"}`, col1X, nameY + 4, { align: "center" });
+  doc.text(`NIP. ${koordinator?.nip || "-"}`, col2X, nameY + 4, { align: "center" });
+  doc.text(`NIP. ${kabid?.nip || "-"}`, col3X, nameY + 4, { align: "center" });
 
   if (laporan.status === "disetujui_final") {
-    const qrPayload = `SAH SKP ${kop.baris_2} PASAMAN | No: ${laporan.nomor_dokumen_skp || laporan.id} | Penyuluh: ${penyuluh?.nama_lengkap} | ${jabatanTerpilih}: ${kabid?.nama_lengkap}`;
-    const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 120, margin: 1 });
-    doc.addImage(qrDataUrl, "PNG", 18, finalY + 3, 22, 22);
-    doc.setFontSize(6.5);
-    doc.text("Dokumen Sah Bukti Dukung SKP", 29, finalY + 28, { align: "center" });
+    try {
+      const qrPayload = `${window.location.origin}/?skp=${encodeURIComponent(laporan.nomor_dokumen_skp || laporan.id)}`;
+      const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 120, margin: 1 });
+      doc.addImage(qrDataUrl, "PNG", 14, finalY + 2, 18, 18);
+      doc.setFontSize(6.5);
+      doc.text("Dokumen Sah Elektronik", 14, finalY + 22);
+    } catch {
+      // Abaikan jika QR gagal
+    }
   }
 
-  const fileName = `SKP_${laporan.jenis_laporan}_${laporan.kecamatan}_${bulanNama}_${laporan.tahun}.pdf`;
-  doc.save(fileName);
+  const safeKec = String(laporan.kecamatan || "PASAMAN").replace(/\s+/g, "_");
+  doc.save(`SKP_${laporan.jenis_laporan.toUpperCase()}_${safeKec}_${blnLabel}_${laporan.tahun}.pdf`);
 }
-export async function generateRekapKabupaten({ jenisLaporan, bulan, tahun, laporanList, allItemsMap, kabid, format = "pdf" }) {
-  const schema = JENIS_LAPORAN_MAP[jenisLaporan];
-  if (!schema) throw new Error("Jenis laporan tidak dikenali");
+export async function generateRekapKabupaten({
+  jenisLaporan,
+  bulan,
+  tahun,
+  laporanList,
+  allItemsMap,
+  kabid,
+  format = "pdf",
+}) {
+  const schema = JENIS_LAPORAN_MAP[jenisLaporan] || JENIS_LAPORAN_MAP.pengolahan_ikan;
+  const blnLabel = NAMA_BULAN.find((b) => b.value === Number(bulan))?.label || bulan;
 
-  const kop = await fetchKopSettings();
-  const bulanObj = NAMA_BULAN.find((b) => b.value === Number(bulan));
-  const bulanNama = bulanObj ? bulanObj.label : String(bulan);
-  const isAki = jenisLaporan === "aki";
-
-  let mergedRows = [];
-  if (isAki) {
-    const groupedMap = new Map();
-    laporanList.forEach((lap) => {
-      const rows = allItemsMap[lap.id] || [];
-      rows.forEach((r) => {
-        const ikanKey = String(r.jenis_ikan || "").trim().toLowerCase();
-        if (!ikanKey) return;
-        if (!groupedMap.has(ikanKey)) {
-          groupedMap.set(ikanKey, {
-            jenis_ikan: String(r.jenis_ikan || "").trim(),
-            sppg: 0,
-            lapas: 0,
-            lembaga_pendidikan: 0,
-            pmm1_tetap: 0,
-            rumah_sakit: 0,
-          });
-        }
-        const target = groupedMap.get(ikanKey);
-        target.sppg += Number(r.sppg) || 0;
-        target.lapas += Number(r.lapas) || 0;
-        target.lembaga_pendidikan += Number(r.lembaga_pendidikan) || 0;
-        target.pmm1_tetap += Number(r.pmm1_tetap) || 0;
-        target.rumah_sakit += Number(r.rumah_sakit) || 0;
+  const combinedRows = [];
+  laporanList.forEach((lap) => {
+    const list = allItemsMap[lap.id] || [];
+    list.forEach((item) => {
+      combinedRows.push({
+        ...item,
+        _kecamatan: lap.kecamatan,
       });
     });
-    mergedRows = Array.from(groupedMap.values());
-  } else {
-    laporanList.forEach((lap) => {
-      const rows = allItemsMap[lap.id] || [];
-      rows.forEach((r) => {
-        mergedRows.push({ ...r, _kecamatan: lap.kecamatan });
-      });
-    });
-  }
-
-  if (!mergedRows.length) {
-    throw new Error("Belum ada baris data laporan pada jenis & periode yang dipilih.");
-  }
-
-  const colsRekap = isAki
-    ? [{ header: "NO", dataKey: "no" }, ...schema.columns.map((c) => ({ header: c.label, dataKey: c.key }))]
-    : [
-        { header: "NO", dataKey: "no" },
-        ...schema.columns.slice(0, 2).map((c) => ({ header: c.label.toUpperCase(), dataKey: c.key })),
-        { header: "KECAMATAN", dataKey: "_kecamatan" },
-        ...schema.columns.slice(2).map((c) => ({ header: c.label.toUpperCase(), dataKey: c.key })),
-      ];
+  });
 
   if (format === "excel") {
-    const excelData = mergedRows.map((rowObj, idx) => {
-      const obj = { NO: idx + 1 };
-      colsRekap.slice(1).forEach((col) => {
-        const sc = schema.columns.find((x) => x.key === col.dataKey);
-        obj[col.header] = sc ? (calcComputedVal(sc, rowObj) ?? "") : (rowObj[col.dataKey] ?? "");
-      });
-      return obj;
-    });
-    const ws = XLSX.utils.json_to_sheet(excelData);
+    const cols = schema.columns;
+    const headerRow = ["NO", "KECAMATAN", ...cols.map((c) => c.label)];
+    const aoa = [
+      [`REKAPITULASI KABUPATEN PASAMAN — ${schema.judulResmi}`],
+      [`PERIODE: ${blnLabel} ${tahun} | TOTAL KECAMATAN: ${laporanList.length}`],
+      [],
+      headerRow,
+      ...combinedRows.map((row, idx) => [
+        idx + 1,
+        row._kecamatan,
+        ...cols.map((c) => {
+          if (c.type === "computed_sum" && Array.isArray(c.sumKeys)) {
+            return c.sumKeys.reduce((acc, k) => acc + (Number(row[k]) || 0), 0);
+          }
+          return row[c.key] ?? "";
+        }),
+      ]),
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Rekap Kabupaten");
-    XLSX.writeFile(wb, `REKAP_KAB_PASAMAN_${jenisLaporan}_${bulanNama}_${tahun}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, ws, "Rekap_Kabupaten");
+    XLSX.writeFile(wb, `REKAP_KABUPATEN_${jenisLaporan.toUpperCase()}_${blnLabel}_${tahun}.xlsx`);
     return;
   }
 
-  const doc = new jsPDF({ orientation: isAki ? "portrait" : "landscape", unit: "mm", format: "a4" });
+  const pageFormat = schema.pageSize === "f4" ? [215, 330] : "a4";
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: pageFormat });
   const pageW = doc.internal.pageSize.getWidth();
-  const afterKopY = await drawOfficialKop(doc, kop);
+  const pageH = doc.internal.pageSize.getHeight();
+  const kop = await fetchKopSettings();
+
+  let y = await drawOfficialKop(doc, kop);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10.5);
-  doc.text(schema.judulPdf, pageW / 2, afterKopY, { align: "center" });
-
-  doc.setFontSize(9.5);
-  doc.text(`BULAN ${bulanNama} ${tahun}`, pageW / 2, afterKopY + 5, { align: "center" });
-  const bodyRows = mergedRows.map((rowObj, idx) => {
-    const r = { no: idx + 1, _kecamatan: rowObj._kecamatan || "-" };
-    schema.columns.forEach((c) => {
-      r[c.key] = formatCellValue(c, calcComputedVal(c, rowObj));
-    });
-    return r;
-  });
-
-  const totalRow = { no: "", _kecamatan: "" };
-  schema.columns.forEach((c, idx) => {
-    if (idx === 0) {
-      totalRow[c.key] = isAki ? "Total" : "TOTAL KABUPATEN";
-    } else if (c.sum) {
-      const sumVal = mergedRows.reduce((acc, it) => acc + (Number(calcComputedVal(c, it)) || 0), 0);
-      totalRow[c.key] = sumVal === 0 ? "-" : sumVal.toLocaleString("id-ID");
-      if (c.format) totalRow[c.key] = formatCellValue(c, sumVal);
-    } else {
-      totalRow[c.key] = "";
-    }
-  });
-  bodyRows.push(totalRow);
-
-  const akiHeadRows = isAki
-    ? [
-        [
-          { content: "No", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
-          { content: "Jenis Ikan", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
-          { content: "Instansi", colSpan: 5, styles: { halign: "center", valign: "middle" } },
-          { content: "Total (Kg)", rowSpan: 2, styles: { halign: "center", valign: "middle" } },
-        ],
-        ["SPPG", "Lapas", "Lembaga\nPendidikan", "PMM 1\n(Tetap)", "Rumah\nSakit"],
-      ]
-    : undefined;
-
-  autoTable(doc, {
-    startY: afterKopY + 9,
-    columns: colsRekap,
-    head: akiHeadRows,
-    body: bodyRows,
-    theme: "grid",
-    styles: {
-      fontSize: isAki ? 8 : 7.2,
-      cellPadding: isAki ? 2 : 1.8,
-      textColor: "#0f172a",
-      lineColor: "#334155",
-      lineWidth: 0.25,
-      valign: "middle",
-    },
-    headStyles: {
-      fillColor: isAki ? "#ffffff" : "#e2e8f0",
-      textColor: "#0f172a",
-      fontStyle: "bold",
-      halign: "center",
-    },
-    didParseCell: (data) => {
-      if (data.row.index === bodyRows.length - 1) {
-        data.cell.styles.fontStyle = "bold";
-        if (!isAki) data.cell.styles.fillColor = "#f1f5f9";
-      }
-      if (data.column.dataKey === "no") {
-        data.cell.styles.halign = "center";
-      } else if (isAki && data.column.dataKey !== "jenis_ikan" && data.section === "body") {
-        data.cell.styles.halign = "right";
-      }
-    },
-  });
-
-  let finalY = (doc.lastAutoTable?.finalY || 140) + 10;
-  if (finalY > (isAki ? 245 : 165)) {
-    doc.addPage();
-    finalY = 20;
-  }
-
-  const tglCetak = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
-  const jabatanTerpilih = kabid?.jabatan || "Kabid PDSPKP";
-  const rightX = pageW - 82;
+  doc.text(`REKAPITULASI ${schema.judulResmi}`, pageW / 2, y, { align: "center" });
+  y += 5;
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
-  doc.text(`Lubuk Sikaping, ${tglCetak}`, rightX, finalY);
-  doc.text(jabatanTerpilih, rightX, finalY + 5);
+  doc.setFontSize(9);
+  doc.text(
+    `Tingkat Kabupaten Pasaman   |   Periode: ${blnLabel} ${tahun}   |   Jumlah Kecamatan Terhimpun: ${laporanList.length}`,
+    pageW / 2,
+    y,
+    { align: "center" }
+  );
+  y += 5;
 
-  const ttdKabidImg = await urlToDataUrl(kabid?.ttd_url);
-  if (ttdKabidImg) {
-    doc.addImage(ttdKabidImg, "PNG", rightX + 2, finalY + 6.5, 38, 17);
+  const rekapSchema = {
+    ...schema,
+    columns: [{ key: "_kecamatan", label: "Kecamatan" }, ...schema.columns],
+  };
+  const { head, body, hasTotalRow } = buildTableData(rekapSchema, combinedRows);
+  const isCompactTable = rekapSchema.columns.length >= 10;
+
+  autoTable(doc, {
+    startY: y,
+    head,
+    body,
+    margin: { left: 10, right: 10 },
+    theme: "grid",
+    styles: {
+      font: "helvetica",
+      fontSize: isCompactTable ? 6.2 : 7.2,
+      cellPadding: isCompactTable ? 1.3 : 1.7,
+      overflow: "linebreak",
+      valign: "middle",
+      lineColor:,
+      lineWidth: 0.2,
+      textColor:,
+    },
+    headStyles: {
+      fillColor:,
+      textColor: 255,
+      fontStyle: "bold",
+      fontSize: isCompactTable ? 6.2 : 7.2,
+      halign: "center",
+      valign: "middle",
+    },
+    columnStyles: buildColumnStyles(rekapSchema),
+    didParseCell: (data) => {
+      if (hasTotalRow && data.section === "body" && data.row.index === body.length - 1) {
+        data.cell.styles.fontStyle = "bold";
+        data.cell.styles.fillColor =;
+      }
+    },
+  });
+
+  let finalY = (doc.lastAutoTable?.finalY || y + 20) + 8;
+  if (finalY + 38 > pageH) {
+    doc.addPage(pageFormat, "landscape");
+    finalY = 18;
+  }
+
+  const tglText = new Date().toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const signX = pageW - 55;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.text(`Lubuk Sikaping, ${tglText}`, signX, finalY, { align: "center" });
+  doc.text(`Mengetahui, ${kabid?.jabatan || "Kabid PDSPKP"}`, signX, finalY + 4, { align: "center" });
+
+  if (kabid?.ttd_url) {
+    const ttdImg = await urlToDataUrl(kabid.ttd_url);
+    if (ttdImg) {
+      doc.addImage(ttdImg, "PNG", signX - 18, finalY + 5, 36, 16);
+    }
   }
 
   doc.setFont("helvetica", "bold");
-  doc.text(kabid?.nama_lengkap || "SAHLAN SIREGAR, S.Pi", rightX, finalY + 27);
+  doc.text(kabid?.nama_lengkap || "....................................", signX, finalY + 25, { align: "center" });
   doc.setFont("helvetica", "normal");
-  doc.text(`NIP. ${kabid?.nip || "198404042010011018"}`, rightX, finalY + 31.5);
+  doc.setFontSize(8);
+  doc.text(`NIP. ${kabid?.nip || "-"}`, signX, finalY + 29, { align: "center" });
 
-  const qrPayload = `REKAP ${kop.baris_2} PASAMAN | ${schema.judulPdf} | ${bulanNama} ${tahun} | ${jabatanTerpilih}: ${kabid?.nama_lengkap || "SAHLAN SIREGAR, S.Pi"}`;
-  const qrDataUrl = await QRCode.toDataURL(qrPayload, { width: 120, margin: 1 });
-  doc.addImage(qrDataUrl, "PNG", 18, finalY + 3, 22, 22);
-  doc.setFontSize(6.5);
-  doc.text("Rekap Resmi BIDANG PDSPKP", 29, finalY + 28, { align: "center" });
-
-  doc.save(`REKAP_KAB_PASAMAN_${jenisLaporan}_${bulanNama}_${tahun}.pdf`);
+  doc.save(`REKAP_KABUPATEN_${jenisLaporan.toUpperCase()}_${blnLabel}_${tahun}.pdf`);
 }
