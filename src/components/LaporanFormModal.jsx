@@ -1,3 +1,4 @@
+import { addToOfflineQueue } from "../lib/offlineQueue";
 import { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, FileSpreadsheet, CopyCheck, AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
@@ -380,6 +381,24 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         return;
       }
     }
+ if (!navigator.onLine) {
+   addToOfflineQueue({
+     jenis,
+     bulan: Number(bulan),
+     tahun: Number(tahun),
+     kecamatan,
+     nextStatus,
+     penyuluh_id: existingLaporan?.penyuluh_id || profile.id,
+     koordinator_id: existingLaporan?.koordinator_id || profile.koordinator_id || null,
+     rows: validRows,
+   });
+   toast.info(
+     "Sinyal internet tidak tersedia. Laporan disimpan sementara di HP dan akan otomatis terkirim saat sinyal kembali!"
+   );
+   onSaved();
+   onClose();
+   return;
+ }
 
     setLoading(true);
     try {
