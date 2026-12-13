@@ -18,6 +18,7 @@ import {
   Printer,
   ChevronUp,
   ChevronDown,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "./lib/supabase";
@@ -170,6 +171,45 @@ export default function App() {
   };
 
   const quickPrintSkp = async (lap) => {
+      const handleDeleteSingleLaporan = async (lap) => {
+    const jSchema = JENIS_LAPORAN_MAP[lap.jenis_laporan];
+    const ok = window.confirm(
+      `Yakin ingin menghapus laporan "${jSchema?.label || lap.jenis_laporan}" Kecamatan ${lap.kecamatan}? Tindakan ini tidak bisa dibatalkan.`
+    );
+    if (!ok) return;
+
+    try {
+      await supabase.from("laporan_items").delete().eq("laporan_id", lap.id);
+      const { error } = await supabase.from("laporan_bulanan").delete().eq("id", lap.id);
+      if (error) throw error;
+      toast.success("Laporan berhasil dihapus!");
+      loadAllData(session.user.id);
+    } catch (err) {
+      toast.error("Gagal menghapus laporan: " + err.message);
+    }
+  };
+
+  const handleResetAllLaporan = async () => {
+    if (!laporanList.length) return toast.info("Daftar laporan sudah kosong.");
+    const ketik = window.prompt(
+      `PERINGATAN KERAS!\nAnda akan menghapus SEMUA (${laporanList.length}) laporan yang masuk (akun pengguna & kop surat tetap aman).\n\nKetik kata RESET untuk melanjutkan:`
+    );
+    if (ketik !== "RESET") {
+      if (ketik !== null) toast.error("Reset dibatalkan karena kata konfirmasi tidak sesuai.");
+      return;
+    }
+
+    try {
+      const allIds = laporanList.map((l) => l.id);
+      await supabase.from("laporan_items").delete().in("laporan_id", allIds);
+      const { error } = await supabase.from("laporan_bulanan").delete().in("id", allIds);
+      if (error) throw error;
+      toast.success("Seluruh data laporan berhasil di-reset menjadi 0!");
+      loadAllData(session.user.id);
+    } catch (err) {
+      toast.error("Gagal me-reset laporan: " + err.message);
+    }
+  };
     const { data: itemsData } = await supabase
       .from("laporan_items")
       .select("*")
@@ -324,6 +364,29 @@ export default function App() {
               )}
             </button>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {isSuperAdmin && tab === "laporan" && laporanList.length > 0 && (
+              <button
+                type="button"
+                onClick={handleResetAllLaporan}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
+              >
+                <Trash2 className="h-4 w-4" /> Reset Semua Laporan
+              </button>
+            )}
+
+            {["penyuluh", "penyuluh_staf", "superadmin"].includes(activeRole) && tab === "laporan" && (
+              <button
+                onClick={() => {
+                  setSelectedLaporan(null);
+                  setModalOpen(true);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-[13px] font-bold text-white shadow-sm hover:bg-[#0284C7]"
+              >
+                <PlusCircle className="h-4 w-4" /> Buat Laporan Bulanan Baru
+              </button>
+            )}
+          </div>
 
           {showGuide && (
             <div className="mt-3.5 grid gap-2.5 border-t border-slate-100 pt-3.5 sm:grid-cols-4">
@@ -424,7 +487,16 @@ export default function App() {
               </button>
             )}
           </div>
-
+                          {isSuperAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSingleLaporan(lap)}
+                              title="Hapus laporan ini (Super Admin)"
+                              className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Hapus
+                            </button>
+                          )}
           {["penyuluh", "penyuluh_staf", "superadmin"].includes(activeRole) && tab === "laporan" && (
             <button
               onClick={() => {
