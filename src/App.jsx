@@ -251,9 +251,13 @@ export default function App() {
     );
   }
 
-  const isSuperAdmin = profile.role === "superadmin";
-  const activeRole = isSuperAdmin ? simRole : profile.role;
-  const effectiveProfile = { ...profile, role: activeRole };
+const isSuperAdmin = profile.role === "superadmin";
+const targetUser =
+  isSuperAdmin && impersonateUserId !== "self"
+    ? profiles.find((p) => p.id === impersonateUserId)
+    : null;
+const effectiveProfile = targetUser || profile;
+const activeRole = effectiveProfile.role;
 
   const filteredLaporan = laporanList.filter((l) => {
     if (filterJenis !== "semua" && l.jenis_laporan !== filterJenis) return false;
@@ -359,24 +363,26 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {isSuperAdmin && (
-              <div className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs">
-                <Shield className="h-3.5 w-3.5 text-[#0369A1]" />
-                <span className="font-semibold text-slate-700">Mode:</span>
-                <select
-                  value={simRole}
-                  onChange={(e) => setSimRole(e.target.value)}
-                  className="bg-transparent font-bold text-[#0369A1] focus:outline-none"
-                >
-                  <option value="superadmin">Semua Peran (Full)</option>
-                  <option value="penyuluh">1. Penyuluh</option>
-                  <option value="koordinator">2. Koordinator</option>
-                  <option value="kabid">3. Kabid</option>
-                  <option value="staf_bidang">4. Staf Bidang</option>
-                  <option value="penyuluh_staf">5. Penyuluh &amp; Staf Bidang</option>
-                </select>
-              </div>
-            )}
+            {isSuperAdmin && targetUser && (
+             <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950 sm:px-8">
+               <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+                 <p className="font-semibold">
+                   Mode Penyamaran Penuh Aktif: Anda bertindak sebagai{" "}
+                   <b>
+                     {targetUser.nama_lengkap} (NIP. {targetUser.nip || "-"} — {targetUser.jabatan || targetUser.role.toUpperCase()})
+                   </b>
+                   .
+                 </p>
+                 <button
+                   type="button"
+                   onClick={() => setImpersonateUserId("self")}
+                   className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
+                 >
+                   Kembali ke Akun Super Admin
+                 </button>
+               </div>
+             </div>
+           )}
 
             {["kabid", "superadmin"].includes(activeRole) && (
               <button
