@@ -27,6 +27,27 @@ const formatBadgeSatuan = (col, val) => {
   if (col.format === "rp_kg_space") return `Rp ${s},- /kg`;
   return "";
 };
+const normalizeKomoditasPasar = (rawVal, options = []) => {
+  const rawStr = String(rawVal ?? "").trim();
+  if (!rawStr) return "";
+  const lower = rawStr.toLowerCase();
+
+  const exact = options.find((o) => o.toLowerCase() === lower);
+  if (exact) return exact;
+
+  if (/(tawar|kolam|sungai|danau|empang|tambak|budidaya)/i.test(lower)) {
+    return options.find((o) => o.toLowerCase().includes("tawar")) || "Ikan Air Tawar";
+  }
+  if (/(kering|asin|salai|asap|jemur|teri kering)/i.test(lower)) {
+    return options.find((o) => o.toLowerCase().includes("kering")) || "Ikan Kering";
+  }
+  if (/(laut|samudra|pantai|pesisir|bahari)/i.test(lower)) {
+    return options.find((o) => o.toLowerCase().includes("laut")) || "Ikan Laut";
+  }
+
+  return "";
+};
+
 
 function MultiSelectIkanCell({ value, options = [], onChange }) {
   const [open, setOpen] = useState(false);
