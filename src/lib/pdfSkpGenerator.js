@@ -113,7 +113,8 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   const bulanObj = NAMA_BULAN.find((b) => b.value === Number(laporan.bulan));
   const bulanNama = bulanObj ? bulanObj.label : String(laporan.bulan);
   const isAki = laporan.jenis_laporan === "aki";
-  const doc = new jsPDF({ orientation: isAki ? "portrait" : "landscape", unit: "mm", format: "a4" });
+  const pageFormat = schema?.pageSize === "f4" ? [215, 330] : "a4";
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: pageFormat });
   const pageW = doc.internal.pageSize.getWidth();
 
   const afterKopY = await drawOfficialKop(doc, kop);
