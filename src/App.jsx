@@ -18,12 +18,20 @@ import {
   ChevronUp,
   ChevronDown,
   Trash2,
+  WifiOff,
+  RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "./lib/supabase";
 import { JENIS_LAPORAN_MAP, NAMA_BULAN, STATUS_LABELS } from "./lib/formSchemas";
 import { generateSkpPdf } from "./lib/pdfSkpGenerator";
 import { initNativePushNotifications } from "./lib/pushNotifications";
+import {
+  getOfflineCache,
+  getOfflineQueue,
+  removeFromOfflineQueue,
+  saveOfflineCache,
+} from "./lib/offlineQueue";
 import LoginPage from "./pages/LoginPage";
 import SignaturePadModal from "./components/SignaturePadModal";
 import AdminUsersPanel from "./components/AdminUsersPanel";
@@ -37,6 +45,9 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== "undefined" ? navigator.onLine : true));
+  const [offlineQueue, setOfflineQueue] = useState(() => getOfflineQueue());
+  const [syncingOffline, setSyncingOffline] = useState(false);
   const [profile, setProfile] = useState(null);
   const [profiles, setProfiles] = useState([]);
   const [laporanList, setLaporanList] = useState([]);
@@ -58,10 +69,23 @@ export default function App() {
       return next;
     });
   };
-
   const loadAllData = async (uid) => {
     setDataLoading(true);
+    setOfflineQueue(getOfflineQueue());
     try {
+      if (!navigator.onLine) {
+        const cachedMyProf = getOfflineCache(`myProf_${uid}`);
+        const cachedAllProf = getOfflineCache("allProf", []);
+        const cachedLap = getOfflineCache("lapData", []);
+        if (cachedMyProf) {
+          setProfile(cachedMyProf);
+          setSimRole(cachedMyProf.role);
+        }
+        setProfiles(cachedAllProf);
+        setLaporanList(cachedLap);
+        return;
+      }
+
       const [{ data: myProf }, { data: allProf }, { data: lapData }] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", uid).single(),
         supabase.from("profiles").select("*").order("nama_lengkap", { ascending: true }),
@@ -70,19 +94,102 @@ export default function App() {
       if (myProf) {
         setProfile(myProf);
         setSimRole(myProf.role);
+        saveOfflineCache(`myProf_${uid}`, myProf);
         initNativePushNotifications(uid);
       }
-      setProfiles(allProf || []);
-      setLaporanList(lapData || []);
+      if (allProf) {
+        setProfiles(allProf);
+        saveOfflineCache("allProf", allProf);
+      }
+      if (lapData) {
+        setLaporanList(lapData);
+        saveOfflineCache("lapData", lapData);
+      }
+    } catch {
+      const cachedMyProf = getOfflineCache(`myProf_${uid}`);
+      if (cachedMyProf) setProfile(cachedMyProf);
+      setProfiles(getOfflineCache("allProf", []));
+      setLaporanList(getOfflineCache("lapData", []));
     } finally {
       setDataLoading(false);
     }
   };
+
+  const syncOfflineReports = async (uid) => {
+    const queue = getOfflineQueue();
+    if (!queue.length || !navigator.onLine) return;
+
+    setSyncingOffline(true);
+    let berhasil = 0;
+    try {
+      for (const item of queue) {
+        const { data: ins, error } = await supabase
+          .from("laporan_bulanan")
+          .insert({
+            penyuluh_id: item.penyuluh_id,
+            koordinator_id: item.koordinator_id,
+            jenis_laporan: item.jenis,
+            bulan: Number(item.bulan),
+            tahun: Number(item.tahun),
+            kecamatan: item.kecamatan,
+            status: item.nextStatus || "draft",
+            updated_at: new Date().toISOString(),
+          })
+          .select()
+          .single();
+
+        if (error) continue;
+
+        const itemsToInsert = (item.rows || []).map((r, i) => ({
+          laporan_id: ins.id,
+          urutan: i + 1,
+          data_json: r,
+        }));
+        const { error: itemErr } = await supabase.from("laporan_items").insert(itemsToInsert);
+        if (!itemErr) {
+          removeFromOfflineQueue(item.localId);
+          berhasil += 1;
+        }
+      }
+
+      setOfflineQueue(getOfflineQueue());
+      if (berhasil > 0) {
+        toast.success(`Sinyal terhubung! ${berhasil} laporan offline berhasil dikirim ke server.`);
+        if (uid) loadAllData(uid);
+      }
+    } finally {
+      setSyncingOffline(false);
+    }
+  };
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      supabase.auth.getSession().then(({ data: { session: s } }) => {
+        if (s?.user?.id) syncOfflineReports(s.user.id);
+      });
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      toast.warning("Koneksi internet terputus. Aplikasi beralih ke Mode Offline.");
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session: s } }) => {
       setSession(s);
-      if (s?.user?.id) loadAllData(s.user.id).finally(() => setAuthLoading(false));
-      else setAuthLoading(false);
+      if (s?.user?.id) {
+        loadAllData(s.user.id).finally(() => setAuthLoading(false));
+        if (navigator.onLine) syncOfflineReports(s.user.id);
+      } else {
+        setAuthLoading(false);
+      }
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, s) => {
@@ -319,6 +426,35 @@ export default function App() {
         </div>
       </header>
 
+      {/* BANNER INDIKATOR SINYAL OFFLINE & ANTREAN SINKRONISASI */}
+      {(!isOnline || offlineQueue.length > 0) && (
+        <div className={`border-b px-4 py-2.5 text-xs sm:px-8 ${
+          !isOnline ? "border-rose-300 bg-rose-50 text-rose-950" : "border-sky-300 bg-sky-50 text-sky-950"
+        }`}>
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <WifiOff className={`h-4 w-4 shrink-0 ${!isOnline ? "text-rose-600" : "text-[#0369A1]"}`} />
+              <p className="font-semibold">
+                {!isOnline
+                  ? `Mode Offline Aktif (Tidak Ada Sinyal) • ${offlineQueue.length} laporan tersimpan aman di memori HP.`
+                  : `Sinyal Terhubung • Ada ${offlineQueue.length} laporan offline siap dikirim ke server.`}
+              </p>
+            </div>
+            {isOnline && offlineQueue.length > 0 && (
+              <button
+                type="button"
+                disabled={syncingOffline}
+                onClick={() => syncOfflineReports(session.user.id)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0369A1] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#0284C7] disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingOffline ? "animate-spin" : ""}`} />
+                {syncingOffline ? "Mengirim..." : "Kirim Sekarang"}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {isSuperAdmin && simRole !== "superadmin" && (
         <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950 sm:px-8">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
@@ -335,7 +471,6 @@ export default function App() {
           </div>
         </div>
       )}
-
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
         <div className="mb-5 rounded-2xl border border-slate-200 border-l-4 border-l-[#0369A1] bg-white px-4 py-3.5 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -444,6 +579,7 @@ export default function App() {
             </div>
           </div>
         )}
+
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             <button
@@ -490,7 +626,6 @@ export default function App() {
             )}
           </div>
         </div>
-
         {tab === "users" && ["kabid", "superadmin"].includes(profile.role) ? (
           <AdminUsersPanel currentProfile={profile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
         ) : (
@@ -538,6 +673,7 @@ export default function App() {
                   ))}
                 </select>
               </div>
+
               {!filteredLaporan.length ? (
                 <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center">
                   <p className="text-[13px] font-semibold text-slate-600">
@@ -663,7 +799,10 @@ export default function App() {
         profile={effectiveProfile}
         profiles={profiles}
         existingLaporan={selectedLaporan}
-        onSaved={() => loadAllData(session.user.id)}
+        onSaved={() => {
+          setOfflineQueue(getOfflineQueue());
+          loadAllData(session.user.id);
+        }}
         onOpenTtd={() => setTtdOpen(true)}
       />
 
