@@ -1,4 +1,3 @@
-import AppUpdateBanner from "./components/AppUpdateBanner";
 import { useEffect, useState } from "react";
 import {
   FileText,
@@ -32,6 +31,7 @@ import LaporanFormModal from "./components/LaporanFormModal";
 import RekapKabupatenBar from "./components/RekapKabupatenBar";
 import MyProfileModal from "./components/MyProfileModal";
 import NotificationBell from "./components/NotificationBell";
+import AppUpdateBanner from "./components/AppUpdateBanner";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -171,7 +171,26 @@ export default function App() {
   };
 
   const quickPrintSkp = async (lap) => {
-      const handleDeleteSingleLaporan = async (lap) => {
+    const { data: itemsData } = await supabase
+      .from("laporan_items")
+      .select("*")
+      .eq("laporan_id", lap.id)
+      .order("urutan", { ascending: true });
+    const penyuluh = profiles.find((p) => p.id === lap.penyuluh_id);
+    const koordinator = profiles.find((p) => p.id === lap.koordinator_id);
+    const kabid =
+      profiles.find((p) => p.id === lap.kabid_id) ||
+      profiles.find((p) => p.role === "kabid" || p.role === "superadmin");
+    await generateSkpPdf({
+      laporan: lap,
+      items: (itemsData || []).map((x) => x.data_json),
+      penyuluh,
+      koordinator,
+      kabid,
+    });
+  };
+
+  const handleDeleteSingleLaporan = async (lap) => {
     const jSchema = JENIS_LAPORAN_MAP[lap.jenis_laporan];
     const ok = window.confirm(
       `Yakin ingin menghapus laporan "${jSchema?.label || lap.jenis_laporan}" Kecamatan ${lap.kecamatan}? Tindakan ini tidak bisa dibatalkan.`
@@ -209,24 +228,6 @@ export default function App() {
     } catch (err) {
       toast.error("Gagal me-reset laporan: " + err.message);
     }
-  };
-    const { data: itemsData } = await supabase
-      .from("laporan_items")
-      .select("*")
-      .eq("laporan_id", lap.id)
-      .order("urutan", { ascending: true });
-    const penyuluh = profiles.find((p) => p.id === lap.penyuluh_id);
-    const koordinator = profiles.find((p) => p.id === lap.koordinator_id);
-    const kabid =
-      profiles.find((p) => p.id === lap.kabid_id) ||
-      profiles.find((p) => p.role === "kabid" || p.role === "superadmin");
-    await generateSkpPdf({
-      laporan: lap,
-      items: (itemsData || []).map((x) => x.data_json),
-      penyuluh,
-      koordinator,
-      kabid,
-    });
   };
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
@@ -364,29 +365,6 @@ export default function App() {
               )}
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isSuperAdmin && tab === "laporan" && laporanList.length > 0 && (
-              <button
-                type="button"
-                onClick={handleResetAllLaporan}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
-              >
-                <Trash2 className="h-4 w-4" /> Reset Semua Laporan
-              </button>
-            )}
-
-            {["penyuluh", "penyuluh_staf", "superadmin"].includes(activeRole) && tab === "laporan" && (
-              <button
-                onClick={() => {
-                  setSelectedLaporan(null);
-                  setModalOpen(true);
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-[13px] font-bold text-white shadow-sm hover:bg-[#0284C7]"
-              >
-                <PlusCircle className="h-4 w-4" /> Buat Laporan Bulanan Baru
-              </button>
-            )}
-          </div>
 
           {showGuide && (
             <div className="mt-3.5 grid gap-2.5 border-t border-slate-100 pt-3.5 sm:grid-cols-4">
@@ -487,27 +465,30 @@ export default function App() {
               </button>
             )}
           </div>
-                          {isSuperAdmin && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSingleLaporan(lap)}
-                              title="Hapus laporan ini (Super Admin)"
-                              className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" /> Hapus
-                            </button>
-                          )}
-          {["penyuluh", "penyuluh_staf", "superadmin"].includes(activeRole) && tab === "laporan" && (
-            <button
-              onClick={() => {
-                setSelectedLaporan(null);
-                setModalOpen(true);
-              }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-[13px] font-bold text-white shadow-sm hover:bg-[#0284C7]"
-            >
-              <PlusCircle className="h-4 w-4" /> Buat Laporan Bulanan Baru
-            </button>
-          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isSuperAdmin && tab === "laporan" && laporanList.length > 0 && (
+              <button
+                type="button"
+                onClick={handleResetAllLaporan}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
+              >
+                <Trash2 className="h-4 w-4" /> Reset Semua Laporan
+              </button>
+            )}
+
+            {["penyuluh", "penyuluh_staf", "superadmin"].includes(activeRole) && tab === "laporan" && (
+              <button
+                onClick={() => {
+                  setSelectedLaporan(null);
+                  setModalOpen(true);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-[13px] font-bold text-white shadow-sm hover:bg-[#0284C7]"
+              >
+                <PlusCircle className="h-4 w-4" /> Buat Laporan Bulanan Baru
+              </button>
+            )}
+          </div>
         </div>
 
         {tab === "users" && ["kabid", "superadmin"].includes(profile.role) ? (
@@ -635,6 +616,16 @@ export default function App() {
                               </>
                             )}
                           </button>
+                          {isSuperAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSingleLaporan(lap)}
+                              title="Hapus laporan ini (Super Admin)"
+                              className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Hapus
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -675,6 +666,7 @@ export default function App() {
         onSaved={() => loadAllData(session.user.id)}
         onOpenTtd={() => setTtdOpen(true)}
       />
+
       <AppUpdateBanner />
     </div>
   );
