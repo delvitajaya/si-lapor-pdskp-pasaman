@@ -16,7 +16,7 @@ export function isNewerVersion(latest, current) {
 }
 
 export async function fetchLatestApkRelease() {
-  const apiUrl = ["https://", "https://github.com", `/repos/${GITHUB_REPO}/releases`].join("");
+  const apiUrl = `https://github.com{GITHUB_REPO}/releases`;
   const res = await fetch(`${apiUrl}?t=${Date.now()}`, {
     cache: "no-store",
     headers: { Accept: "application/vnd.github+json" },
