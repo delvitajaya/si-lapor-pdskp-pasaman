@@ -115,7 +115,7 @@ export const IKAN_STOK_TOKE_LIST = [
   "Gurame",
 ];
 export const JENIS_LAPORAN_MAP = {
-  pengolahan_ikan: {
+    pengolahan_ikan: {
     kode: "pengolahan_ikan",
     label: "Data Pengolahan Ikan (UPI/Poklahsar)",
     judulResmi: "DATA PENGOLAHAN IKAN (UPI/POKLASAR) KABUPATEN PASAMAN",
@@ -139,10 +139,9 @@ export const JENIS_LAPORAN_MAP = {
         options: ["Ikan Air Tawar", "Ikan Air Asin/Laut", "Kering"],
       },
       { key: "asal_bahan_baku", label: "Asal Bahan Baku" },
-      { key: "kapasitas_bahan_baku", label: "Kapasitas Bahan Baku (kg/bln)", type: "number", format: "kg_bln" },
-      { key: "kapasitas_produk", label: "Kapasitas Produk (Kg/bln)", type: "number", format: "kg_bln_cap" },
+      { key: "kapasitas_bahan_baku", label: "Jumlah Bahan Baku yg Digunakan (kg/bln)", type: "number", format: "kg_bln" },
+      { key: "kapasitas_produk", label: "Jumlah Produksi (Kg/bln)", type: "number", format: "kg_bln_cap" },
       { key: "nilai_produksi", label: "Nilai Produksi (Rp)", type: "number", format: "rp_plain" },
-      { key: "pemasaran", label: "Pemasaran" },
       { key: "tk_laki", label: "TK Laki-laki", type: "number" },
       { key: "tk_perempuan", label: "TK Perempuan", type: "number" },
       { key: "tk_total", label: "Total TK", type: "computed_sum", sumKeys: ["tk_laki", "tk_perempuan"] },
