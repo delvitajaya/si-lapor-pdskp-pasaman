@@ -20,24 +20,34 @@ export default function AppUpdateBanner() {
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!Capacitor.isNativePlatform()) return undefined;
 
-    const apiUrl = ["https://", "https://github.com", `/repos/${GITHUB_REPO}/releases/latest`].join("");
-    fetch(apiUrl)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!data?.tag_name) return;
-        const latestVer = data.tag_name.replace(/^v/i, "");
-        const apkAsset = (data.assets || []).find((a) => a.name.endsWith(".apk"));
-        if (apkAsset && isNewerVersion(latestVer, APP_VERSION)) {
-          setUpdateInfo({
-            version: latestVer,
-            notes: data.body || "Pembaruan fitur dan peningkatan performa sistem.",
-            downloadUrl: apkAsset.browser_download_url,
-          });
-        }
-      })
-      .catch(() => {});
+    const checkLatestRelease = () => {
+      const apiUrl = `https://github.com{GITHUB_REPO}/releases/latest?t=${Date.now()}`;
+      fetch(apiUrl, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data?.tag_name) return;
+          const latestVer = data.tag_name.replace(/^v/i, "");
+          const apkAsset = (data.assets || []).find((a) => a.name.endsWith(".apk"));
+          if (apkAsset && isNewerVersion(latestVer, APP_VERSION)) {
+            setDismissed(false);
+            setUpdateInfo({
+              version: latestVer,
+              notes: data.body || "Pembaruan fitur dan peningkatan performa sistem.",
+              downloadUrl: apkAsset.browser_download_url,
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    checkLatestRelease();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") checkLatestRelease();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
   if (!updateInfo || dismissed) return null;
