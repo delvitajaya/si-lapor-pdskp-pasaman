@@ -12,6 +12,10 @@ const formatBadgeSatuan = (col, val) => {
   const n = Number(val);
   if (Number.isNaN(n)) return "";
   const s = n.toLocaleString("id-ID");
+  if (col.format === "ton_bln") {
+    const ton = (n / 1000).toLocaleString("id-ID", { maximumFractionDigits: 3 });
+    return `${s} kg/bln (${ton} Ton/bln)`;
+  }
   if (col.format === "kg_bln") return `${s} kg/bln`;
   if (col.format === "kg_bln_cap") return `${s} Kg/bln`;
   if (col.format === "kg") return `${s} Kg`;
