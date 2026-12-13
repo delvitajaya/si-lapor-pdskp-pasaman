@@ -123,7 +123,7 @@ export const JENIS_LAPORAN_MAP = {
     columns: [
       { key: "nama_upi", label: "Nama UPI", required: true },
       { key: "nama_pemilik", label: "Nama Pemilik / Ketua", required: true },
-      { key: "alamat", label: "Alamat" },
+      { key: "alamat", label: "Desa/Kelurahan" },
       { key: "telepon", label: "No. Telepon", type: "phone" },
       { key: "jenis_produk", label: "Jenis Produk" },
       {
@@ -140,8 +140,9 @@ export const JENIS_LAPORAN_MAP = {
       },
       { key: "asal_bahan_baku", label: "Asal Bahan Baku" },
       { key: "kapasitas_bahan_baku", label: "Jumlah Bahan Baku yg Digunakan (kg/bln)", type: "number", format: "kg_bln" },
+      { key: "harga_bahan_baku", label: "Harga Bahan Baku (Rp/kg)", type: "number", format: "rp_kg_nospace" },
       { key: "kapasitas_produk", label: "Jumlah Produksi (Kg/bln)", type: "number", format: "kg_bln_cap" },
-      { key: "nilai_produksi", label: "Nilai Produksi (Rp)", type: "number", format: "rp_plain" },
+      { key: "nilai_produksi", label: "Harga Jual/Harga Produksi (Rp/kg)", type: "number", format: "rp_kg_nospace" },
       { key: "tk_laki", label: "TK Laki-laki", type: "number" },
       { key: "tk_perempuan", label: "TK Perempuan", type: "number" },
       { key: "tk_total", label: "Total TK", type: "computed_sum", sumKeys: ["tk_laki", "tk_perempuan"] },
