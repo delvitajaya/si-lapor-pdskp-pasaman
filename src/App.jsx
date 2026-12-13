@@ -93,7 +93,6 @@ export default function App() {
       ]);
       if (myProf) {
         setProfile(myProf);
-        setSimRole(myProf.role);
         saveOfflineCache(`myProf_${uid}`, myProf);
         initNativePushNotifications(uid);
       }
