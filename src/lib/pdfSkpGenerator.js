@@ -1,10 +1,10 @@
-import { downloadFileUniversal } from "./nativeDownload";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import QRCode from "qrcode";
 import * as XLSX from "xlsx";
 import { JENIS_LAPORAN_MAP, NAMA_BULAN } from "./formSchemas";
 import { supabase } from "./supabase";
+import { downloadFileUniversal } from "./nativeDownload";
 
 const DEFAULT_KOP = {
   baris_1: "PEMERINTAH KABUPATEN PASAMAN",
@@ -155,7 +155,7 @@ function buildColumnStyles(schema) {
   });
   return styles;
 }
-export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, kabid }) {
+export async function generateSkpPdf({ laporan, items, kabid }) {
   const schema = JENIS_LAPORAN_MAP[laporan.jenis_laporan] || JENIS_LAPORAN_MAP.pengolahan_ikan;
   const pageFormat = schema.pageSize === "f4" ? new Array(215, 330) : "a4";
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: pageFormat });
@@ -275,9 +275,13 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   }
 
   const safeKec = String(laporan.kecamatan || "PASAMAN").replace(/\s+/g, "_");
-  doc.save(`SKP_${laporan.jenis_laporan.toUpperCase()}_${safeKec}_${blnLabel}_${laporan.tahun}.pdf`);
+  const pdfBuffer = doc.output("arraybuffer");
+  await downloadFileUniversal(
+    pdfBuffer,
+    `SKP_${laporan.jenis_laporan.toUpperCase()}_${safeKec}_${blnLabel}_${laporan.tahun}.pdf`,
+    "application/pdf"
+  );
 }
-
 export async function generateRekapKabupaten({
   jenisLaporan,
   bulan,
@@ -325,7 +329,12 @@ export async function generateRekapKabupaten({
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Rekap_Kabupaten");
-    XLSX.writeFile(wb, `REKAP_KABUPATEN_${jenisLaporan.toUpperCase()}_${blnLabel}_${tahun}.xlsx`);
+    const wbOut = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    await downloadFileUniversal(
+      wbOut,
+      `REKAP_KABUPATEN_${jenisLaporan.toUpperCase()}_${blnLabel}_${tahun}.xlsx`,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
     return;
   }
 
@@ -416,11 +425,17 @@ export async function generateRekapKabupaten({
     }
   }
 
+  const nameY = finalY + 25;
   doc.setFont("helvetica", "bold");
-  doc.text(kabid?.nama_lengkap || "....................................", signX, finalY + 25, { align: "center" });
+  doc.text(kabid?.nama_lengkap || "....................................", signX, nameY, { align: "center" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.text(`NIP. ${kabid?.nip || "-"}`, signX, finalY + 29, { align: "center" });
+  doc.text(`NIP. ${kabid?.nip || "-"}`, signX, nameY + 4, { align: "center" });
 
-  doc.save(`REKAP_KABUPATEN_${jenisLaporan.toUpperCase()}_${blnLabel}_${tahun}.pdf`);
+  const rekapPdfBuffer = doc.output("arraybuffer");
+  await downloadFileUniversal(
+    rekapPdfBuffer,
+    `REKAP_KABUPATEN_${jenisLaporan.toUpperCase()}_${blnLabel}_${tahun}.pdf`,
+    "application/pdf"
+  );
 }
