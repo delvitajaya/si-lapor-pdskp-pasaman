@@ -189,16 +189,21 @@ export const JENIS_LAPORAN_MAP = {
     ],
   },
 
-  pasar_ikan: {
+    pasar_ikan: {
     kode: "pasar_ikan",
-    label: "Data Daftar Pasar Ikan",
-    judulResmi: "DATA DAFTAR PASAR IKAN KABUPATEN PASAMAN",
+    label: "Data Informasi Pasar dan Harga Ikan",
+    judulResmi: "DATA INFORMASI PASAR DAN HARGA IKAN KABUPATEN PASAMAN",
     pageSize: "a4",
     columns: [
       { key: "nama_pasar", label: "Nama Pasar", required: true },
       { key: "hari_pasar", label: "Hari Pasar" },
       { key: "lokasi_nagari", label: "Lokasi / Nagari" },
-      { key: "jumlah_pedagang", label: "Jumlah Pedagang (Orang)", type: "number", format: "orang" },
+      {
+        key: "kelompok_komoditas",
+        label: "Kelompok Komoditas",
+        type: "select",
+        options: ["Ikan Air Tawar", "Ikan Laut", "Ikan Kering"],
+      },
       { key: "jenis_ikan", label: "Jenis Ikan" },
       { key: "asal_ikan", label: "Asal Ikan" },
     ],
