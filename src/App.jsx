@@ -52,7 +52,7 @@ export default function App() {
   const [profiles, setProfiles] = useState([]);
   const [laporanList, setLaporanList] = useState([]);
   const [tab, setTab] = useState("laporan");
-  const [simRole, setSimRole] = useState("superadmin");
+  const [impersonateUserId, setImpersonateUserId] = useState("self");
   const [showGuide, setShowGuide] = useState(() => localStorage.getItem("pena_hide_guide") !== "1");
   const [filterJenis, setFilterJenis] = useState("semua");
   const [filterBulan, setFilterBulan] = useState(0);
