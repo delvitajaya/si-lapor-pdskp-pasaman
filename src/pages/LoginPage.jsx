@@ -146,20 +146,23 @@ export default function LoginPage({ onLoginSuccess }) {
   };
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] lg:grid lg:grid-cols-2">
-      {/* HEADER RINGKAS KHUSUS LAYAR HP (AGAR FORM LOGIN LANGSUNG MUNCUL TANPA SCROLL) */}
-      <div className="flex items-center gap-3 bg-gradient-to-r from-[#0F172A] via-[#0C4A6E] to-[#0369A1] px-5 py-4 text-white shadow-sm lg:hidden">
-        <img
-          src="/logo-pena-pds.png"
-          alt="Logo PENA PDS Pasaman"
-          className="h-11 w-11 shrink-0 rounded-2xl bg-white p-1 object-contain shadow-xs"
-        />
-        <div>
-          <h1 className="text-base font-black tracking-tight text-white">PENA PDS PASAMAN</h1>
-          <p className="text-[11px] font-medium text-sky-200">
-            Dinas Perikanan dan Pangan Kabupaten Pasaman
-          </p>
-        </div>
-      </div>
+   {/* HEADER RINGKAS KHUSUS LAYAR HP (AGAR FORM LOGIN LANGSUNG MUNCUL TANPA SCROLL) */}
+   <div className="flex items-center gap-3 bg-gradient-to-r from-[#0F172A] via-[#0C4A6E] to-[#0369A1] px-4 py-3.5 text-white shadow-sm lg:hidden">
+     <img
+       src="/logo-pena-pds.png"
+       alt="Logo PENA PDS Pasaman"
+       className="h-12 w-12 shrink-0 rounded-2xl bg-white p-1 object-contain shadow-xs"
+     />
+     <div className="min-w-0">
+       <h1 className="text-base font-black tracking-tight text-white">PENA PDS PASAMAN</h1>
+       <p className="mt-0.5 text-[11px] font-semibold leading-snug text-sky-200">
+         Pelaporan Elektronik Kinerja dan Data Bidang Peningkatan Daya Saing
+       </p>
+       <p className="mt-0.5 text-[10px] font-medium text-slate-200">
+         Dinas Perikanan dan Pangan Kabupaten Pasaman
+       </p>
+     </div>
+   </div>
 
       {/* PANEL KIRI (50% DESKTOP): IDENTITAS & ILUSTRASI PERIKANAN PASAMAN */}
       <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#0C4A6E] to-[#0369A1] p-12 text-white lg:flex lg:p-14">
