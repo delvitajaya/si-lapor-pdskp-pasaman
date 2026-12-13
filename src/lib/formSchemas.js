@@ -115,7 +115,7 @@ export const IKAN_STOK_TOKE_LIST = [
   "Gurame",
 ];
 export const JENIS_LAPORAN_MAP = {
-    pengolahan_ikan: {
+  pengolahan_ikan: {
     kode: "pengolahan_ikan",
     label: "Data Pengolahan Ikan (UPI/Poklahsar)",
     judulResmi: "DATA PENGOLAHAN IKAN (UPI/POKLASAR) KABUPATEN PASAMAN",
@@ -167,7 +167,8 @@ export const JENIS_LAPORAN_MAP = {
       { key: "ppl_nagari", label: "PPL Nagari" },
     ],
   },
-    stok_ikan: {
+
+  stok_ikan: {
     kode: "stok_ikan",
     label: "Data Ketersediaan Stok Ikan (Toke & Cold Storages)",
     judulResmi: "DATA KETERSEDIAAN STOK IKAN (TOKE & COLD STORAGES) KABUPATEN PASAMAN",
@@ -188,8 +189,7 @@ export const JENIS_LAPORAN_MAP = {
       { key: "keterangan", label: "Keterangan" },
     ],
   },
-
-    pasar_ikan: {
+  pasar_ikan: {
     kode: "pasar_ikan",
     label: "Data Informasi Pasar dan Harga Ikan",
     judulResmi: "DATA INFORMASI PASAR DAN HARGA IKAN KABUPATEN PASAMAN",
@@ -209,22 +209,6 @@ export const JENIS_LAPORAN_MAP = {
     ],
   },
 
-  kelompok_ikan: {
-    kode: "kelompok_ikan",
-    label: "Data Kelompok Pemasar & Pengolah Ikan",
-    judulResmi: "DATA KELOMPOK PEMASAR & PENGOLAH IKAN KABUPATEN PASAMAN",
-    pageSize: "a4",
-    columns: [
-      { key: "nama_kelompok", label: "Nama Kelompok", required: true },
-      { key: "ketua_kelompok", label: "Ketua Kelompok" },
-      { key: "alamat", label: "Alamat" },
-      { key: "jenis_usaha", label: "Jenis Usaha" },
-      { key: "komoditas", label: "Komoditas" },
-      { key: "jumlah_anggota", label: "Jumlah Anggota (Orang)", type: "number", format: "orang" },
-      { key: "no_hp", label: "No. HP", type: "phone" },
-      { key: "ppl_nagari", label: "PPL Nagari" },
-    ],
-  },
   upr: {
     kode: "upr",
     label: "Data Informasi UPR (Unit Pembenihan Rakyat)",
@@ -245,19 +229,62 @@ export const JENIS_LAPORAN_MAP = {
     ],
   },
 
-  harga_ikan: {
-    kode: "harga_ikan",
-    label: "Data Harga Ikan Tingkat Produsen & Konsumen",
-    judulResmi: "DATA HARGA IKAN TINGKAT PRODUSEN & KONSUMEN KABUPATEN PASAMAN",
+  konsumsi_ikan: {
+    kode: "konsumsi_ikan",
+    label: "Data Angka Konsumsi Ikan (AKI)",
+    judulResmi: "DATA ANGKA KONSUMSI IKAN (AKI) KABUPATEN PASAMAN",
     pageSize: "a4",
-    fixedJenisIkan: HARGA_IKAN_BAKU_LIST,
     columns: [
-      { key: "jenis_ikan", label: "Jenis Ikan", fixed: true },
-      { key: "harga_produsen_sebelumnya", label: "Harga Produsen Bulan Sebelumnya (Rp/kg)", type: "number", format: "rp_kg_nospace" },
-      { key: "harga_produsen_berjalan", label: "Harga Produsen Bulan Berjalan (Rp/kg)", type: "number", format: "rp_kg_nospace" },
-      { key: "harga_konsumen_sebelumnya", label: "Harga Konsumen Bulan Sebelumnya (Rp/kg)", type: "number", format: "rp_kg_space" },
-      { key: "harga_konsumen_berjalan", label: "Harga Konsumen Bulan Berjalan (Rp/kg)", type: "number", format: "rp_kg_space" },
+      { key: "nagari", label: "Nagari / Lokasi", required: true },
+      { key: "jumlah_penduduk", label: "Jumlah Penduduk (Jiwa)", type: "number", format: "orang" },
+      { key: "konsumsi_segar", label: "Konsumsi Ikan Segar (Kg/Bln)", type: "number", format: "kg_bln_cap" },
+      { key: "konsumsi_olahan", label: "Konsumsi Ikan Olahan (Kg/Bln)", type: "number", format: "kg_bln_cap" },
+      { key: "total_konsumsi", label: "Total Konsumsi (Kg/Bln)", type: "computed_sum", sumKeys: ["konsumsi_segar", "konsumsi_olahan"] },
+      { key: "aki_kapita", label: "AKI (Kg/Kapita/Tahun)", type: "number" },
       { key: "keterangan", label: "Keterangan" },
+    ],
+  },
+  kelompok_pokdakan_upr: {
+    kode: "kelompok_pokdakan_upr",
+    label: "Data Kelompok Pokdakan, UPR, dan Pengolahan Ikan",
+    judulResmi: "DATA KELOMPOK POKDAKAN, UPR, DAN PENGOLAHAN IKAN KABUPATEN PASAMAN",
+    pageSize: "f4",
+    columns: [
+      { key: "nama_kelompok", label: "Nama Kelompok", required: true },
+      {
+        key: "jenis_kelompok",
+        label: "Jenis Kelompok (Pokdakan / UPR / Poklahsar)",
+        type: "select",
+        options: ["Pokdakan", "UPR", "Poklahsar"],
+      },
+      { key: "nama_ketua", label: "Nama Ketua" },
+      { key: "jumlah_anggota", label: "Jumlah Anggota (Org)", type: "number", format: "orang" },
+      { key: "no_hp", label: "No. HP", type: "phone" },
+      { key: "alamat_nagari", label: "Alamat / Nagari" },
+      { key: "komoditas", label: "Komoditas Usaha" },
+      { key: "tahun_berdiri", label: "Tahun Berdiri" },
+      { key: "status_badan_hukum", label: "Legalitas / Kusuka" },
+      { key: "ppl_nagari", label: "PPL Nagari" },
+    ],
+  },
+
+  informasi_pokdakan: {
+    kode: "informasi_pokdakan",
+    label: "Data Informasi Pokdakan",
+    judulResmi: "DATA INFORMASI POKDAKAN KABUPATEN PASAMAN",
+    pageSize: "f4",
+    columns: [
+      { key: "nama_pokdakan", label: "Nama Pokdakan", required: true },
+      { key: "nama_ketua", label: "Nama Ketua" },
+      { key: "jumlah_anggota", label: "Jml Anggota (Org)", type: "number", format: "orang" },
+      { key: "no_hp", label: "No. HP", type: "phone" },
+      { key: "alamat_nagari", label: "Alamat / Nagari" },
+      { key: "jenis_budidaya", label: "Jenis Wadah Budidaya (Kolam/KJA/dll)" },
+      { key: "komoditas", label: "Komoditas Ikan" },
+      { key: "luas_lahan", label: "Luas Lahan / Jumlah Kolam" },
+      { key: "produksi_kg", label: "Produksi (Kg/Bln)", type: "number", format: "kg_bln" },
+      { key: "harga_jual", label: "Harga Jual (Rp/kg)", type: "number", format: "rp_kg_nospace" },
+      { key: "kondisi", label: "Kondisi (Aktif/Tidak)" },
     ],
   },
 };
