@@ -79,7 +79,6 @@ export default function App() {
         const cachedLap = getOfflineCache("lapData", []);
         if (cachedMyProf) {
           setProfile(cachedMyProf);
-          setSimRole(cachedMyProf.role);
         }
         setProfiles(cachedAllProf);
         setLaporanList(cachedLap);
@@ -226,7 +225,6 @@ export default function App() {
   if (!session) {
     return <LoginPage onLoginSuccess={(u) => loadAllData(u.id)} />;
   }
-
   if (!profile || profile.aktif === false) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
@@ -251,13 +249,13 @@ export default function App() {
     );
   }
 
-const isSuperAdmin = profile.role === "superadmin";
-const targetUser =
-  isSuperAdmin && impersonateUserId !== "self"
-    ? profiles.find((p) => p.id === impersonateUserId)
-    : null;
-const effectiveProfile = targetUser || profile;
-const activeRole = effectiveProfile.role;
+  const isSuperAdmin = profile.role === "superadmin";
+  const targetUser =
+    isSuperAdmin && impersonateUserId !== "self"
+      ? profiles.find((p) => p.id === impersonateUserId)
+      : null;
+  const effectiveProfile = targetUser || profile;
+  const activeRole = effectiveProfile.role;
 
   const filteredLaporan = laporanList.filter((l) => {
     if (filterJenis !== "semua" && l.jenis_laporan !== filterJenis) return false;
@@ -279,7 +277,6 @@ const activeRole = effectiveProfile.role;
     ).length,
     sah: laporanList.filter((l) => l.status === "disetujui_final").length,
   };
-
   const quickPrintSkp = async (lap) => {
     const { data: itemsData } = await supabase
       .from("laporan_items")
@@ -354,52 +351,52 @@ const activeRole = effectiveProfile.role;
                 PENA PDS PASAMAN
               </h1>
               <p className="text-xs text-slate-600">
-                {profile.nama_lengkap} ·{" "}
+                {effectiveProfile.nama_lengkap} ·{" "}
                 <span className="rounded-md bg-sky-50 px-2 py-0.5 font-semibold capitalize text-[#0369A1]">
-                  {profile.role.replace("_", " ")}
+                  {effectiveProfile.role.replace("_", " ")}
                 </span>
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {isSuperAdmin && targetUser && (
-             <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950 sm:px-8">
-               <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-                 <p className="font-semibold">
-                   Mode Penyamaran Penuh Aktif: Anda bertindak sebagai{" "}
-                   <b>
-                     {targetUser.nama_lengkap} (NIP. {targetUser.nip || "-"} — {targetUser.jabatan || targetUser.role.toUpperCase()})
-                   </b>
-                   .
-                 </p>
-                 <button
-                   type="button"
-                   onClick={() => setImpersonateUserId("self")}
-                   className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
-                 >
-                   Kembali ke Akun Super Admin
-                 </button>
-               </div>
-             </div>
-           )}
+            {isSuperAdmin && (
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs">
+                <Shield className="h-3.5 w-3.5 shrink-0 text-[#0369A1]" />
+                <span className="font-semibold text-slate-700">Samar:</span>
+                <select
+                  value={impersonateUserId}
+                  onChange={(e) => setImpersonateUserId(e.target.value)}
+                  className="max-w-[200px] truncate bg-transparent font-bold text-[#0369A1] focus:outline-none"
+                >
+                  <option value="self">Akun Saya (Super Admin Full)</option>
+                  {profiles
+                    .filter((p) => p.id !== profile.id && p.aktif !== false)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nama_lengkap} ({p.role.replace("_", " ").toUpperCase()})
+                      </option>
+                    ))}
+                </select>
+              </div>
+            )}
 
             {["kabid", "superadmin"].includes(activeRole) && (
               <button
                 onClick={() => setTtdOpen(true)}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
-                  profile.ttd_url
+                  effectiveProfile.ttd_url
                     ? "border-sky-300 bg-sky-50 text-[#0369A1] hover:bg-sky-100"
                     : "border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100"
                 }`}
               >
                 <PenTool className="h-3.5 w-3.5" />
-                {profile.ttd_url ? "TTD Elektronik Aktif" : "Atur Tanda Tangan"}
+                {effectiveProfile.ttd_url ? "TTD Elektronik Aktif" : "Atur Tanda Tangan"}
               </button>
             )}
 
             <NotificationBell
-              profile={profile}
+              profile={effectiveProfile}
               activeRole={activeRole}
               profiles={profiles}
               laporanList={laporanList}
@@ -431,7 +428,6 @@ const activeRole = effectiveProfile.role;
         </div>
       </header>
 
-      {/* BANNER INDIKATOR SINYAL OFFLINE & ANTREAN SINKRONISASI */}
       {(!isOnline || offlineQueue.length > 0) && (
         <div className={`border-b px-4 py-2.5 text-xs sm:px-8 ${
           !isOnline ? "border-rose-300 bg-rose-50 text-rose-950" : "border-sky-300 bg-sky-50 text-sky-950"
@@ -460,18 +456,22 @@ const activeRole = effectiveProfile.role;
         </div>
       )}
 
-      {isSuperAdmin && simRole !== "superadmin" && (
+      {isSuperAdmin && targetUser && (
         <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950 sm:px-8">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
             <p className="font-semibold">
-              Anda sedang melihat tampilan dalam <b>Mode Simulasi: {simRole.replace("_", " ").toUpperCase()}</b>.
+              Mode Penyamaran Penuh Aktif: Anda bertindak sebagai{" "}
+              <b>
+                {targetUser.nama_lengkap} (NIP. {targetUser.nip || "-"} — {targetUser.jabatan || targetUser.role.toUpperCase()})
+              </b>
+              .
             </p>
             <button
               type="button"
-              onClick={() => setSimRole("superadmin")}
+              onClick={() => setImpersonateUserId("self")}
               className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
             >
-              Kembali ke Mode Semua Peran (Full)
+              Kembali ke Akun Super Admin
             </button>
           </div>
         </div>
@@ -485,7 +485,7 @@ const activeRole = effectiveProfile.role;
                 Panduan Singkat Penggunaan PENA PDS Pasaman
               </span>
               <span className="hidden rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0369A1] sm:inline-block">
-                7 Modul Resmi
+                8 Modul Resmi
               </span>
             </div>
 
@@ -512,7 +512,7 @@ const activeRole = effectiveProfile.role;
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0369A1] text-xs font-bold text-white">1</span>
                 <div>
                   <p className="text-xs font-bold text-slate-900">Pilih Modul Laporan</p>
-                  <p className="mt-0.5 text-[11px] text-slate-600">Klik Buat Laporan &amp; pilih 1 dari 7 jenis laporan bulanan.</p>
+                  <p className="mt-0.5 text-[11px] text-slate-600">Klik Buat Laporan &amp; pilih 1 dari 8 jenis laporan bulanan.</p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3">
@@ -632,7 +632,7 @@ const activeRole = effectiveProfile.role;
           </div>
         </div>
         {tab === "users" && ["kabid", "superadmin"].includes(profile.role) ? (
-          <AdminUsersPanel currentProfile={profile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
+          <AdminUsersPanel currentProfile={effectiveProfile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
         ) : (
           <>
             {["kabid", "staf_bidang", "penyuluh_staf", "superadmin"].includes(activeRole) && (
@@ -650,7 +650,7 @@ const activeRole = effectiveProfile.role;
                   onChange={(e) => setFilterJenis(e.target.value)}
                   className="h-10 min-w-[210px] flex-1 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 text-[13px] font-semibold text-slate-800"
                 >
-                  <option value="semua">Semua Jenis Laporan (7 Modul)</option>
+                  <option value="semua">Semua Jenis Laporan (8 Modul)</option>
                   {Object.values(JENIS_LAPORAN_MAP).map((j) => (
                     <option key={j.kode} value={j.kode}>{j.label}</option>
                   ))}
@@ -678,7 +678,6 @@ const activeRole = effectiveProfile.role;
                   ))}
                 </select>
               </div>
-
               {!filteredLaporan.length ? (
                 <div className="rounded-3xl border border-dashed border-slate-300 bg-white py-14 text-center">
                   <p className="text-[13px] font-semibold text-slate-600">
@@ -786,15 +785,21 @@ const activeRole = effectiveProfile.role;
       <SignaturePadModal
         open={ttdOpen}
         onClose={() => setTtdOpen(false)}
-        userId={profile.id}
-        title={`Tanda Tangan Elektronik (${profile.nama_lengkap})`}
-        onSaved={(url) => setProfile((prev) => ({ ...prev, ttd_url: url }))}
+        userId={effectiveProfile.id}
+        title={`Tanda Tangan Elektronik (${effectiveProfile.nama_lengkap})`}
+        onSaved={(url) => {
+          if (targetUser) {
+            setProfiles((prev) => prev.map((p) => (p.id === targetUser.id ? { ...p, ttd_url: url } : p)));
+          } else {
+            setProfile((prev) => ({ ...prev, ttd_url: url }));
+          }
+        }}
       />
 
       <MyProfileModal
         open={myProfileOpen}
         onClose={() => setMyProfileOpen(false)}
-        profile={profile}
+        profile={effectiveProfile}
         onUpdated={() => loadAllData(session.user.id)}
       />
 
