@@ -239,36 +239,27 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
       })
     : new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
-  const col1X = 38;
-  const col2X = pageW / 2;
-  const col3X = pageW - 48;
+  const signX = pageW - 55;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
-  doc.text("Penyuluh Perikanan,", col1X, finalY + 4, { align: "center" });
-  doc.text("Mengetahui,", col2X, finalY, { align: "center" });
-  doc.text("Koordinator Penyuluh,", col2X, finalY + 4, { align: "center" });
-  doc.text(`Lubuk Sikaping, ${tglText}`, col3X, finalY, { align: "center" });
-  doc.text(`Menyetujui, ${kabid?.jabatan || "Kabid PDSPKP"}`, col3X, finalY + 4, { align: "center" });
+  doc.text(`Lubuk Sikaping, ${tglText}`, signX, finalY, { align: "center" });
+  doc.text(`Menyetujui, ${kabid?.jabatan || "Kabid PDSPKP"}`, signX, finalY + 4, { align: "center" });
 
   if (laporan.status === "disetujui_final" && (laporan.ttd_kabid_url || kabid?.ttd_url)) {
     const ttdImg = await urlToDataUrl(laporan.ttd_kabid_url || kabid?.ttd_url);
     if (ttdImg) {
-      doc.addImage(ttdImg, "PNG", col3X - 18, finalY + 5, 36, 16);
+      doc.addImage(ttdImg, "PNG", signX - 18, finalY + 5, 36, 16);
     }
   }
 
   const nameY = finalY + 25;
   doc.setFont("helvetica", "bold");
-  doc.text(penyuluh?.nama_lengkap || "....................................", col1X, nameY, { align: "center" });
-  doc.text(koordinator?.nama_lengkap || "....................................", col2X, nameY, { align: "center" });
-  doc.text(kabid?.nama_lengkap || "....................................", col3X, nameY, { align: "center" });
+  doc.text(kabid?.nama_lengkap || "....................................", signX, nameY, { align: "center" });
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.text(`NIP. ${penyuluh?.nip || "-"}`, col1X, nameY + 4, { align: "center" });
-  doc.text(`NIP. ${koordinator?.nip || "-"}`, col2X, nameY + 4, { align: "center" });
-  doc.text(`NIP. ${kabid?.nip || "-"}`, col3X, nameY + 4, { align: "center" });
+  doc.text(`NIP. ${kabid?.nip || "-"}`, signX, nameY + 4, { align: "center" });
 
   if (laporan.status === "disetujui_final") {
     try {
@@ -412,26 +403,23 @@ export async function generateRekapKabupaten({
     year: "numeric",
   });
   const signX = pageW - 55;
-
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.text(`Lubuk Sikaping, ${tglText}`, signX, finalY, { align: "center" });
-  doc.text(`Menyetujui, ${kabid?.jabatan || "Kabid PDSPKP"}`, signX, finalY + 4, { align: "center" });
+  doc.text(`Mengetahui, ${kabid?.jabatan || "Kabid PDSPKP"}`, signX, finalY + 4, { align: "center" });
 
-  if (laporan.status === "disetujui_final" && (laporan.ttd_kabid_url || kabid?.ttd_url)) {
-    const ttdImg = await urlToDataUrl(laporan.ttd_kabid_url || kabid?.ttd_url);
+  if (kabid?.ttd_url) {
+    const ttdImg = await urlToDataUrl(kabid.ttd_url);
     if (ttdImg) {
       doc.addImage(ttdImg, "PNG", signX - 18, finalY + 5, 36, 16);
     }
   }
 
-  const nameY = finalY + 25;
   doc.setFont("helvetica", "bold");
-  doc.text(kabid?.nama_lengkap || "....................................", signX, nameY, { align: "center" });
-
+  doc.text(kabid?.nama_lengkap || "....................................", signX, finalY + 25, { align: "center" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.text(`NIP. ${kabid?.nip || "-"}`, signX, nameY + 4, { align: "center" });
+  doc.text(`NIP. ${kabid?.nip || "-"}`, signX, finalY + 29, { align: "center" });
 
   doc.save(`REKAP_KABUPATEN_${jenisLaporan.toUpperCase()}_${blnLabel}_${tahun}.pdf`);
 }
