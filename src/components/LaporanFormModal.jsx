@@ -27,6 +27,7 @@ const formatBadgeSatuan = (col, val) => {
   if (col.format === "rp_kg_space") return `Rp ${s},- /kg`;
   return "";
 };
+
 const normalizeKomoditasPasar = (rawVal, options = []) => {
   const rawStr = String(rawVal ?? "").trim();
   if (!rawStr) return "";
@@ -47,8 +48,6 @@ const normalizeKomoditasPasar = (rawVal, options = []) => {
 
   return "";
 };
-
-
 function MultiSelectIkanCell({ value, options = [], onChange }) {
   const [open, setOpen] = useState(false);
   const selectedList = String(value || "")
@@ -127,7 +126,6 @@ function MultiSelectIkanCell({ value, options = [], onChange }) {
     </div>
   );
 }
-
 function SelectCustomIkanCell({ value, options = [], onChange }) {
   const strVal = String(value ?? "");
   const isCustomInit = strVal !== "" && !options.some((o) => o.toLowerCase() === strVal.toLowerCase());
@@ -167,6 +165,7 @@ function SelectCustomIkanCell({ value, options = [], onChange }) {
     </div>
   );
 }
+
 export default function LaporanFormModal({ open, onClose, profile, profiles, existingLaporan, onSaved, onOpenTtd }) {
   const [jenis, setJenis] = useState("pengolahan_ikan");
   const [bulan, setBulan] = useState(new Date().getMonth() + 1);
@@ -199,7 +198,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const canKabidVerify =
     ["kabid", "superadmin"].includes(profile.role) && existingLaporan && ["menunggu_kabid", "menunggu_koordinator"].includes(status);
-
   useEffect(() => {
     if (!open) return;
     setFaktaChecked(false);
@@ -232,6 +230,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       setCatatanRevisi("");
     }
   }, [open, existingLaporan]);
+
   useEffect(() => {
     if (!open) return;
     let query = supabase
@@ -268,7 +267,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   }, [open, jenis, kecamatan, bulan, tahun, existingLaporan]);
 
   if (!open) return null;
-
   const similarityPct = (() => {
     const cleanCur = rows.filter((r) =>
       schema.columns
@@ -318,6 +316,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             String(curVal)
               .replace(/rp/gi, "")
               .replace(/kg\/bln/gi, "")
+              .replace(/ton\/bln/gi, "")
               .replace(/\/kg/gi, "")
               .replace(/\/ekor/gi, "")
               .replace(/ekor/gi, "")
@@ -335,6 +334,12 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           const digits = String(curVal).replace(/[^\d+]/g, "");
           fixedRow[col.key] = /^8\d{7,}$/.test(digits) ? `0${digits}` : digits || String(curVal).trim();
         }
+      } else if (col.key === "kelompok_komoditas") {
+        if (isEmpty) {
+          fixedRow[col.key] = col.options?.[0] || "Ikan Air Tawar";
+        } else {
+          fixedRow[col.key] = normalizeKomoditasPasar(curVal, col.options) || "Unknown";
+        }
       } else if (col.key === "ppl_nagari") {
         fixedRow[col.key] = isEmpty ? profile?.nama_lengkap || "Unknown" : String(curVal).trim();
       } else {
@@ -346,7 +351,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const handleAutoFillEmptyCells = () => {
     setRows((prev) => prev.map((r) => autoCorrectRowValues(r, schema)));
-    toast.success("Auto-Koreksi berhasil! Kolom angka kosong diisi '0' dan kolom huruf kosong diisi 'Unknown'.");
+    toast.success("Auto-Koreksi berhasil! Nilai, satuan & komoditas disesuaikan; kolom kosong diisi '0' / 'Unknown'.");
   };
   const handleCopyMasterOnly = () => {
     if (!prevRows.length) {
@@ -493,7 +498,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             const targetFull = col.label.trim().toLowerCase().replace(/\s+/g, " ");
             let colPos = headers.findIndex((h) => h.toLowerCase() === targetFull);
             if (colPos === -1) {
-              colPos = headers.findIndex((h) => h.toLowerCase().includes(targetFull) || targetFull.includes(h.toLowerCase()) && h.length > 2);
+              colPos = headers.findIndex((h) => h.toLowerCase().includes(targetFull) || (targetFull.includes(h.toLowerCase()) && h.length > 2));
             }
             if (colPos === -1 && headers[eIdx + 1]) {
               colPos = eIdx + 1;
@@ -510,6 +515,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 const cleaned = String(val)
                   .replace(/rp/gi, "")
                   .replace(/kg\/bln/gi, "")
+                  .replace(/ton\/bln/gi, "")
                   .replace(/\/kg/gi, "")
                   .replace(/\./g, "")
                   .replace(/,/g, ".")
@@ -533,10 +539,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               if (exact) {
                 val = exact;
               } else if (col.key === "kelompok_komoditas") {
-                if (lower.includes("tawar")) val = "Ikan Air Tawar";
-                else if (lower.includes("laut") || lower.includes("asin")) val = "Ikan Air Asin/Laut";
-                else if (lower.includes("kering")) val = "Kering";
-                else val = "";
+                val = normalizeKomoditasPasar(rawStr, col.options);
               } else if (col.type === "select_custom") {
                 val = rawStr;
               } else {
@@ -753,7 +756,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   };
 
   const stInfo = STATUS_LABELS[status] || STATUS_LABELS.draft;
-
   return (
     <div className="animate-modal-backdrop fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-xs">
       <div className="animate-modal-panel flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
@@ -863,6 +865,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               </select>
             </div>
           </div>
+
           {canPenyuluhEdit && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
@@ -943,7 +946,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               </button>
             </div>
           </div>
-
           {/* TAMPILAN LAYAR HP (KARTU VERTIKAL) */}
           <div className="space-y-3 md:hidden">
             {rows.map((r, rIdx) => (
