@@ -281,6 +281,7 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
   const safeKec = String(laporan.kecamatan || "PASAMAN").replace(/\s+/g, "_");
   doc.save(`SKP_${laporan.jenis_laporan.toUpperCase()}_${safeKec}_${blnLabel}_${laporan.tahun}.pdf`);
 }
+
 export async function generateRekapKabupaten({
   jenisLaporan,
   bulan,
