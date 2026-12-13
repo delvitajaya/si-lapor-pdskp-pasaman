@@ -412,23 +412,26 @@ export async function generateRekapKabupaten({
     year: "numeric",
   });
   const signX = pageW - 55;
+
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.text(`Lubuk Sikaping, ${tglText}`, signX, finalY, { align: "center" });
-  doc.text(`Mengetahui, ${kabid?.jabatan || "Kabid PDSPKP"}`, signX, finalY + 4, { align: "center" });
+  doc.text(`Menyetujui, ${kabid?.jabatan || "Kabid PDSPKP"}`, signX, finalY + 4, { align: "center" });
 
-  if (kabid?.ttd_url) {
-    const ttdImg = await urlToDataUrl(kabid.ttd_url);
+  if (laporan.status === "disetujui_final" && (laporan.ttd_kabid_url || kabid?.ttd_url)) {
+    const ttdImg = await urlToDataUrl(laporan.ttd_kabid_url || kabid?.ttd_url);
     if (ttdImg) {
       doc.addImage(ttdImg, "PNG", signX - 18, finalY + 5, 36, 16);
     }
   }
 
+  const nameY = finalY + 25;
   doc.setFont("helvetica", "bold");
-  doc.text(kabid?.nama_lengkap || "....................................", signX, finalY + 25, { align: "center" });
+  doc.text(kabid?.nama_lengkap || "....................................", signX, nameY, { align: "center" });
+
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.text(`NIP. ${kabid?.nip || "-"}`, signX, finalY + 29, { align: "center" });
+  doc.text(`NIP. ${kabid?.nip || "-"}`, signX, nameY + 4, { align: "center" });
 
   doc.save(`REKAP_KABUPATEN_${jenisLaporan.toUpperCase()}_${blnLabel}_${tahun}.pdf`);
 }
