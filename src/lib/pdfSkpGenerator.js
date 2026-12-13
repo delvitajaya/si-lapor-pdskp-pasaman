@@ -152,7 +152,7 @@ function buildColumnStyles(schema) {
 }
 export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, kabid }) {
   const schema = JENIS_LAPORAN_MAP[laporan.jenis_laporan] || JENIS_LAPORAN_MAP.pengolahan_ikan;
-  const pageFormat = schema.pageSize === "f4" ? [215, 330] : "a4";
+  const pageFormat = schema.pageSize === "f4" ? new Array(215, 330) : "a4";
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: pageFormat });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -200,12 +200,12 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
       cellPadding: isCompactTable ? 1.4 : 1.8,
       overflow: "linebreak",
       valign: "middle",
-      lineColor:,
+      lineColor: new Array(148, 163, 184),
       lineWidth: 0.2,
-      textColor:,
+      textColor: new Array(15, 23, 42),
     },
     headStyles: {
-      fillColor:,
+      fillColor: new Array(3, 105, 161),
       textColor: 255,
       fontStyle: "bold",
       fontSize: isCompactTable ? 6.5 : 7.5,
@@ -216,7 +216,7 @@ export async function generateSkpPdf({ laporan, items, penyuluh, koordinator, ka
     didParseCell: (data) => {
       if (hasTotalRow && data.section === "body" && data.row.index === body.length - 1) {
         data.cell.styles.fontStyle = "bold";
-        data.cell.styles.fillColor =;
+        data.cell.styles.fillColor = new Array(224, 242, 254);
       }
     },
   });
@@ -307,23 +307,25 @@ export async function generateRekapKabupaten({
 
   if (format === "excel") {
     const cols = schema.columns;
-    const headerRow = ["NO", "KECAMATAN", ...cols.map((c) => c.label)];
-    const aoa = [
-      [`REKAPITULASI KABUPATEN PASAMAN — ${schema.judulResmi}`],
-      [`PERIODE: ${blnLabel} ${tahun} | TOTAL KECAMATAN: ${laporanList.length}`],
-      [],
+    const headerRow = new Array("NO", "KECAMATAN", ...cols.map((c) => c.label));
+    const aoa = new Array(
+      new Array(`REKAPITULASI KABUPATEN PASAMAN — ${schema.judulResmi}`),
+      new Array(`PERIODE: ${blnLabel} ${tahun} | TOTAL KECAMATAN: ${laporanList.length}`),
+      new Array(),
       headerRow,
-      ...combinedRows.map((row, idx) => [
-        idx + 1,
-        row._kecamatan,
-        ...cols.map((c) => {
-          if (c.type === "computed_sum" && Array.isArray(c.sumKeys)) {
-            return c.sumKeys.reduce((acc, k) => acc + (Number(row[k]) || 0), 0);
-          }
-          return row[c.key] ?? "";
-        }),
-      ]),
-    ];
+      ...combinedRows.map((row, idx) =>
+        new Array(
+          idx + 1,
+          row._kecamatan,
+          ...cols.map((c) => {
+            if (c.type === "computed_sum" && Array.isArray(c.sumKeys)) {
+              return c.sumKeys.reduce((acc, k) => acc + (Number(row[k]) || 0), 0);
+            }
+            return row[c.key] ?? "";
+          })
+        )
+      )
+    );
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Rekap_Kabupaten");
@@ -331,7 +333,7 @@ export async function generateRekapKabupaten({
     return;
   }
 
-  const pageFormat = schema.pageSize === "f4" ? [215, 330] : "a4";
+  const pageFormat = schema.pageSize === "f4" ? new Array(215, 330) : "a4";
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: pageFormat });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -356,7 +358,7 @@ export async function generateRekapKabupaten({
 
   const rekapSchema = {
     ...schema,
-    columns: [{ key: "_kecamatan", label: "Kecamatan" }, ...schema.columns],
+    columns: new Array({ key: "_kecamatan", label: "Kecamatan" }, ...schema.columns),
   };
   const { head, body, hasTotalRow } = buildTableData(rekapSchema, combinedRows);
   const isCompactTable = rekapSchema.columns.length >= 10;
@@ -373,12 +375,12 @@ export async function generateRekapKabupaten({
       cellPadding: isCompactTable ? 1.3 : 1.7,
       overflow: "linebreak",
       valign: "middle",
-      lineColor:,
+      lineColor: new Array(148, 163, 184),
       lineWidth: 0.2,
-      textColor:,
+      textColor: new Array(15, 23, 42),
     },
     headStyles: {
-      fillColor:,
+      fillColor: new Array(3, 105, 161),
       textColor: 255,
       fontStyle: "bold",
       fontSize: isCompactTable ? 6.2 : 7.2,
@@ -389,7 +391,7 @@ export async function generateRekapKabupaten({
     didParseCell: (data) => {
       if (hasTotalRow && data.section === "body" && data.row.index === body.length - 1) {
         data.cell.styles.fontStyle = "bold";
-        data.cell.styles.fillColor =;
+        data.cell.styles.fillColor = new Array(224, 242, 254);
       }
     },
   });
