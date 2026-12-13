@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { DownloadCloud, Sparkles, X } from "lucide-react";
 import { APP_VERSION, GITHUB_REPO } from "../lib/appVersion";
 
-function isNewerVersion(latest, current) {
+export function isNewerVersion(latest, current) {
   const a = String(latest).replace(/^v/i, "").split(".").map(Number);
   const b = String(current).replace(/^v/i, "").split(".").map(Number);
   for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
@@ -15,6 +15,29 @@ function isNewerVersion(latest, current) {
   return false;
 }
 
+export async function fetchLatestApkRelease() {
+  const apiUrl = ["https://", "https://github.com", `/repos/${GITHUB_REPO}/releases`].join("");
+  const res = await fetch(`${apiUrl}?t=${Date.now()}`, {
+    cache: "no-store",
+    headers: { Accept: "application/vnd.github+json" },
+  });
+  if (!res.ok) return null;
+  const list = await res.json();
+  const latest = Array.isArray(list) ? list.find((r) => !r.draft) : null;
+  if (!latest?.tag_name) return null;
+
+  const latestVer = latest.tag_name.replace(/^v/i, "");
+  const apkAsset = (latest.assets || []).find((a) => a.name.endsWith(".apk"));
+  const fallbackReleaseUrl = ["https://", "github.com", `/${GITHUB_REPO}/releases/latest`].join("");
+
+  return {
+    version: latestVer,
+    notes: latest.body || "Pembaruan fitur dan peningkatan performa sistem PENA PDS Pasaman.",
+    downloadUrl: apkAsset?.browser_download_url || fallbackReleaseUrl,
+    hasNewer: isNewerVersion(latestVer, APP_VERSION),
+  };
+}
+
 export default function AppUpdateBanner() {
   const [updateInfo, setUpdateInfo] = useState(null);
   const [dismissed, setDismissed] = useState(false);
@@ -22,29 +45,20 @@ export default function AppUpdateBanner() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return undefined;
 
-    const checkLatestRelease = () => {
-      const apiUrl = `https://github.com{GITHUB_REPO}/releases/latest?t=${Date.now()}`;
-      fetch(apiUrl, { cache: "no-store" })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (!data?.tag_name) return;
-          const latestVer = data.tag_name.replace(/^v/i, "");
-          const apkAsset = (data.assets || []).find((a) => a.name.endsWith(".apk"));
-          if (apkAsset && isNewerVersion(latestVer, APP_VERSION)) {
+    const runCheck = () => {
+      fetchLatestApkRelease()
+        .then((info) => {
+          if (info?.hasNewer) {
             setDismissed(false);
-            setUpdateInfo({
-              version: latestVer,
-              notes: data.body || "Pembaruan fitur dan peningkatan performa sistem.",
-              downloadUrl: apkAsset.browser_download_url,
-            });
+            setUpdateInfo(info);
           }
         })
         .catch(() => {});
     };
 
-    checkLatestRelease();
+    runCheck();
     const onVisible = () => {
-      if (document.visibilityState === "visible") checkLatestRelease();
+      if (document.visibilityState === "visible") runCheck();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -79,7 +93,7 @@ export default function AppUpdateBanner() {
         </div>
 
         <p className="mt-3 text-xs leading-relaxed text-slate-600">
-          Versi aplikasi Anda saat ini (<b>v{APP_VERSION}</b>) sudah memiliki pembaruan resmi. Silakan unduh dan pasang versi terbaru agar semua fitur berjalan optimal:
+          Versi aplikasi Anda saat ini (<b>v{APP_VERSION}</b>) sudah memiliki pembaruan resmi. Silakan unduh dan pasang versi terbaru:
         </p>
 
         <div className="mt-3 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 text-xs text-slate-700">
