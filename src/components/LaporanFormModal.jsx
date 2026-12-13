@@ -1,11 +1,11 @@
-import { addToOfflineQueue } from "../lib/offlineQueue";
 import { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
-import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, FileSpreadsheet, CopyCheck, AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, FileSpreadsheet, CopyCheck, AlertTriangle, ChevronLeft, ChevronRight, Wand2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "../lib/supabase";
 import { JENIS_LAPORAN_MAP, KECAMATAN_PASAMAN, NAMA_BULAN, STATUS_LABELS } from "../lib/formSchemas";
 import { generateSkpPdf } from "../lib/pdfSkpGenerator";
+import { addToOfflineQueue } from "../lib/offlineQueue";
 
 const formatBadgeSatuan = (col, val) => {
   if (val === "" || val === undefined || val === null) return "";
@@ -14,12 +14,134 @@ const formatBadgeSatuan = (col, val) => {
   const s = n.toLocaleString("id-ID");
   if (col.format === "kg_bln") return `${s} kg/bln`;
   if (col.format === "kg_bln_cap") return `${s} Kg/bln`;
-  if (col.format === "rp_plain") return `Rp${s}`;
+  if (col.format === "kg") return `${s} Kg`;
+  if (col.format === "orang") return `${s} Orang`;
+  if (col.format === "ekor") return `${s} Ekor/Bln`;
+  if (col.format === "rp_ekor") return `Rp ${s},-/Ekor`;
+  if (col.format === "rp_plain") return `Rp ${s}`;
   if (col.format === "rp_kg_nospace") return `Rp ${s},-/kg`;
   if (col.format === "rp_kg_space") return `Rp ${s},- /kg`;
   return "";
 };
 
+function MultiSelectIkanCell({ value, options = [], onChange }) {
+  const [open, setOpen] = useState(false);
+  const selectedList = String(value || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const toggleItem = (opt) => {
+    const exists = selectedList.some((x) => x.toLowerCase() === opt.toLowerCase());
+    const next = exists
+      ? selectedList.filter((x) => x.toLowerCase() !== opt.toLowerCase())
+      : [...selectedList, opt];
+    onChange(next.join(", "));
+  };
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex min-h-8 w-full flex-wrap items-center justify-between gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-left text-[12px] hover:border-[#0284C7]"
+      >
+        {selectedList.length > 0 ? (
+          <div className="flex flex-wrap gap-1">
+            {selectedList.map((item) => (
+              <span
+                key={item}
+                className="rounded-md bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold text-[#0369A1]"
+              >
+                {item}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <span className="text-slate-400">-- Pilih Jenis Ikan (Bisa Banyak) --</span>
+        )}
+        <span className="ml-auto shrink-0 text-[10px] font-bold text-[#0369A1]">
+          {open ? "Tutup" : "Pilih ▼"}
+        </span>
+      </button>
+
+      {open && (
+        <div className="fixed inset-x-4 top-24 z-50 max-h-72 overflow-y-auto rounded-2xl border border-sky-300 bg-white p-2.5 shadow-2xl md:absolute md:inset-x-auto md:left-0 md:top-full md:mt-1 md:w-72">
+          <div className="mb-1.5 flex items-center justify-between border-b border-slate-100 pb-1.5">
+            <span className="text-[11px] font-extrabold text-[#0369A1]">
+              Pilih Jenis Ikan ({selectedList.length} dipilih)
+            </span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded-lg bg-[#0369A1] px-2.5 py-0.5 text-[11px] font-bold text-white"
+            >
+              Selesai
+            </button>
+          </div>
+          <div className="space-y-1">
+            {options.map((opt) => {
+              const checked = selectedList.some((x) => x.toLowerCase() === opt.toLowerCase());
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => toggleItem(opt)}
+                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+                    checked ? "bg-sky-50 font-bold text-[#0369A1]" : "text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <span>{opt}</span>
+                  {checked && <Check className="h-3.5 w-3.5 text-[#0369A1]" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SelectCustomIkanCell({ value, options = [], onChange }) {
+  const strVal = String(value ?? "");
+  const isCustomInit = strVal !== "" && !options.some((o) => o.toLowerCase() === strVal.toLowerCase());
+  const [customMode, setCustomMode] = useState(isCustomInit);
+
+  return (
+    <div className="space-y-1">
+      <select
+        value={customMode ? "__CUSTOM__" : strVal}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v === "__CUSTOM__") {
+            setCustomMode(true);
+            onChange("");
+          } else {
+            setCustomMode(false);
+            onChange(v);
+          }
+        }}
+        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-semibold focus:border-[#0284C7] focus:outline-none"
+      >
+        <option value="">-- Pilih Jenis Ikan --</option>
+        {options.map((opt) => (
+          <option key={opt} value={opt}>{opt}</option>
+        ))}
+        <option value="__CUSTOM__">+ Ketik Nama Ikan Kustom...</option>
+      </select>
+      {customMode && (
+        <input
+          type="text"
+          placeholder="Ketik nama ikan kustom..."
+          value={strVal}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-8 w-full rounded-lg border border-sky-300 bg-sky-50/40 px-2 text-[13px] font-semibold text-slate-900 focus:border-[#0284C7] focus:bg-white focus:outline-none"
+        />
+      )}
+    </div>
+  );
+}
 export default function LaporanFormModal({ open, onClose, profile, profiles, existingLaporan, onSaved, onOpenTtd }) {
   const [jenis, setJenis] = useState("pengolahan_ikan");
   const [bulan, setBulan] = useState(new Date().getMonth() + 1);
@@ -52,6 +174,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const canKabidVerify =
     ["kabid", "superadmin"].includes(profile.role) && existingLaporan && ["menunggu_kabid", "menunggu_koordinator"].includes(status);
+
   useEffect(() => {
     if (!open) return;
     setFaktaChecked(false);
@@ -84,7 +207,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       setCatatanRevisi("");
     }
   }, [open, existingLaporan]);
-
   useEffect(() => {
     if (!open) return;
     let query = supabase
@@ -121,6 +243,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   }, [open, jenis, kecamatan, bulan, tahun, existingLaporan]);
 
   if (!open) return null;
+
   const similarityPct = (() => {
     const cleanCur = rows.filter((r) =>
       schema.columns
@@ -155,6 +278,51 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     return row;
   };
 
+  const autoCorrectRowValues = (rowObj, targetSchema = schema) => {
+    const fixedRow = { ...rowObj };
+    targetSchema.columns.forEach((col) => {
+      if (col.type === "computed_sum" || col.fixed) return;
+      const curVal = fixedRow[col.key];
+      const isEmpty = curVal === "" || curVal === undefined || curVal === null || String(curVal).trim() === "";
+
+      if (col.type === "number") {
+        if (isEmpty) {
+          fixedRow[col.key] = 0;
+        } else {
+          const num = Number(
+            String(curVal)
+              .replace(/rp/gi, "")
+              .replace(/kg\/bln/gi, "")
+              .replace(/\/kg/gi, "")
+              .replace(/\/ekor/gi, "")
+              .replace(/ekor/gi, "")
+              .replace(/orang/gi, "")
+              .replace(/\./g, "")
+              .replace(/,/g, ".")
+              .replace(/[^\d.-]/g, "")
+          );
+          fixedRow[col.key] = Number.isNaN(num) || num < 0 ? 0 : num;
+        }
+      } else if (col.type === "phone") {
+        if (isEmpty) {
+          fixedRow[col.key] = "Unknown";
+        } else {
+          const digits = String(curVal).replace(/[^\d+]/g, "");
+          fixedRow[col.key] = /^8\d{7,}$/.test(digits) ? `0${digits}` : digits || String(curVal).trim();
+        }
+      } else if (col.key === "ppl_nagari") {
+        fixedRow[col.key] = isEmpty ? profile?.nama_lengkap || "Unknown" : String(curVal).trim();
+      } else {
+        fixedRow[col.key] = isEmpty ? "Unknown" : String(curVal).trim();
+      }
+    });
+    return fixedRow;
+  };
+
+  const handleAutoFillEmptyCells = () => {
+    setRows((prev) => prev.map((r) => autoCorrectRowValues(r, schema)));
+    toast.success("Auto-Koreksi berhasil! Kolom angka kosong diisi '0' dan kolom huruf kosong diisi 'Unknown'.");
+  };
   const handleCopyMasterOnly = () => {
     if (!prevRows.length) {
       toast.error("Belum ditemukan data laporan bulan sebelumnya.");
@@ -190,6 +358,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const addRow = () => setRows((prev) => [...prev, makeEmptyRow()]);
   const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [makeEmptyRow()]));
+
   const handleDownloadTemplate = () => {
     const token = buildTemplateToken();
     const blnLabel = NAMA_BULAN.find((b) => b.value === Number(bulan))?.label || bulan;
@@ -205,7 +374,8 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               if (col.key === "ppl_nagari") return profile?.nama_lengkap || "";
               if (col.type === "phone") return "081200000000";
               if (col.type === "number") return 0;
-              if (col.type === "select") return col.options?.[0] || "";
+              if (col.type === "multiselect") return "Tongkol, Nila, Lele";
+              if (col.type === "select" || col.type === "select_custom") return col.options?.[0] || "";
               return "";
             }),
           ],
@@ -243,7 +413,6 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     XLSX.writeFile(wb, `TEMPLATE_${jenis.toUpperCase()}_${kecamatan}_${blnLabel}_${tahun}_${token.slice(-5)}.xlsx`);
     toast.success(`Template Excel periode ${blnLabel} ${tahun} berhasil diunduh!`);
   };
-
   const handleImportExcel = (e) => {
     const file = e.target.files?.item(0);
     if (!file) return;
@@ -267,16 +436,19 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           return;
         }
 
-        const firstColWord = schema.columns[0].label.split(" ")[0].toLowerCase();
-        let headerIdx = matrix.findIndex((r) =>
-          Array.isArray(r) && r.some((cell) => String(cell ?? "").toLowerCase().includes(firstColWord))
+        let headerIdx = matrix.findIndex(
+          (r) =>
+            Array.isArray(r) &&
+            r.some((cell) => String(cell ?? "").trim().toUpperCase() === "NO") &&
+            r.filter((cell) => String(cell ?? "").trim() !== "").length >= 3
         );
         if (headerIdx === -1) headerIdx = 4;
 
-        const headers = (matrix[headerIdx] || []).map((h) => String(h ?? "").trim());
+        const headers = (matrix[headerIdx] || []).map((h) => String(h ?? "").trim().replace(/\s+/g, " "));
         const dataRows = matrix.slice(headerIdx + 1).filter((r) => {
           if (!Array.isArray(r) || !r.some((v) => String(v ?? "").trim() !== "")) return false;
-          return !r.join(" ").toLowerCase().includes("total");
+          const rowJoined = r.join(" ").toLowerCase();
+          return !rowJoined.startsWith("total") && !rowJoined.includes("jumlah total");
         });
 
         if (!dataRows.length) {
@@ -285,16 +457,23 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           return;
         }
 
+        const editableCols = schema.columns.filter((c) => c.type !== "computed_sum");
         const mapped = dataRows.map((arrRow, rIdx) => {
           const obj = {};
-          schema.columns.forEach((col) => {
-            if (col.type === "computed_sum") return;
+          editableCols.forEach((col, eIdx) => {
             if (col.fixed && schema.fixedJenisIkan) {
               obj[col.key] = schema.fixedJenisIkan[rIdx] ?? String(arrRow[1] ?? "").trim();
               return;
             }
-            const targetFull = col.label.trim().toLowerCase();
-            const colPos = headers.findIndex((h) => h.toLowerCase() === targetFull);
+            const targetFull = col.label.trim().toLowerCase().replace(/\s+/g, " ");
+            let colPos = headers.findIndex((h) => h.toLowerCase() === targetFull);
+            if (colPos === -1) {
+              colPos = headers.findIndex((h) => h.toLowerCase().includes(targetFull) || targetFull.includes(h.toLowerCase()) && h.length > 2);
+            }
+            if (colPos === -1 && headers[eIdx + 1]) {
+              colPos = eIdx + 1;
+            }
+
             let val = colPos !== -1 ? (arrRow[colPos] ?? "") : "";
             if (col.type === "phone") {
               const digits = String(val).replace(/[^\d+]/g, "");
@@ -312,7 +491,17 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   .replace(/[^\d.-]/g, "");
                 val = cleaned === "" ? "" : Number(cleaned) || 0;
               }
-            } else if (col.type === "select") {
+            } else if (col.type === "multiselect") {
+              const parts = String(val ?? "")
+                .split(/[,;/]+/)
+                .map((p) => p.trim())
+                .filter(Boolean);
+              const matched = parts.map((p) => {
+                const found = (col.options || []).find((o) => o.toLowerCase() === p.toLowerCase());
+                return found || p;
+              });
+              val = [...new Set(matched)].join(", ");
+            } else if (col.type === "select" || col.type === "select_custom") {
               const rawStr = String(val ?? "").trim();
               const lower = rawStr.toLowerCase();
               const exact = (col.options || []).find((o) => o.toLowerCase() === lower);
@@ -323,6 +512,8 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 else if (lower.includes("laut") || lower.includes("asin")) val = "Ikan Air Asin/Laut";
                 else if (lower.includes("kering")) val = "Kering";
                 else val = "";
+              } else if (col.type === "select_custom") {
+                val = rawStr;
               } else {
                 const partial = (col.options || []).find(
                   (o) => lower !== "" && (o.toLowerCase().includes(lower) || lower.includes(o.toLowerCase()))
@@ -354,21 +545,29 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     reader.readAsBinaryString(file);
   };
   const saveLaporan = async (nextStatus) => {
-    const validRows = schema.fixedJenisIkan
+    const nonEmptyRaw = schema.fixedJenisIkan
       ? rows.map((r, i) => ({ ...r, jenis_ikan: schema.fixedJenisIkan[i] }))
-      : rows.filter((r) => Object.values(r).some((v) => String(v ?? "").trim() !== ""));
+      : rows.filter((r) =>
+          schema.columns
+            .filter((c) => c.key !== "ppl_nagari" && c.type !== "computed_sum")
+            .some((c) => String(r[c.key] ?? "").trim() !== "")
+        );
 
-    if (!validRows.length) {
+    if (!nonEmptyRaw.length) {
       toast.error("Isi minimal 1 baris data sebelum menyimpan.");
       return;
     }
+
+    const validRows = nonEmptyRaw.map((r) => autoCorrectRowValues(r, schema));
+    setRows(validRows);
+
     if (nextStatus === "menunggu_koordinator") {
       for (let i = 0; i < validRows.length; i += 1) {
         const missingCol = schema.columns.find(
-          (col) => col.required && String(validRows[i][col.key] ?? "").trim() === ""
+          (col) => col.required && (!validRows[i][col.key] || validRows[i][col.key] === "Unknown")
         );
         if (missingCol) {
-          toast.error(`Baris ke-${i + 1}: Kolom "${missingCol.label}" wajib diisi/dipilih sebelum diajukan!`);
+          toast.error(`Baris ke-${i + 1}: Kolom "${missingCol.label}" wajib diisi nama aslinya sebelum diajukan!`);
           return;
         }
       }
@@ -381,24 +580,25 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         return;
       }
     }
- if (!navigator.onLine) {
-   addToOfflineQueue({
-     jenis,
-     bulan: Number(bulan),
-     tahun: Number(tahun),
-     kecamatan,
-     nextStatus,
-     penyuluh_id: existingLaporan?.penyuluh_id || profile.id,
-     koordinator_id: existingLaporan?.koordinator_id || profile.koordinator_id || null,
-     rows: validRows,
-   });
-   toast.info(
-     "Sinyal internet tidak tersedia. Laporan disimpan sementara di HP dan akan otomatis terkirim saat sinyal kembali!"
-   );
-   onSaved();
-   onClose();
-   return;
- }
+
+    if (!navigator.onLine) {
+      addToOfflineQueue({
+        jenis,
+        bulan: Number(bulan),
+        tahun: Number(tahun),
+        kecamatan,
+        nextStatus,
+        penyuluh_id: existingLaporan?.penyuluh_id || profile.id,
+        koordinator_id: existingLaporan?.koordinator_id || profile.koordinator_id || null,
+        rows: validRows,
+      });
+      toast.info(
+        "Sinyal internet tidak tersedia. Laporan disimpan sementara di HP dan akan otomatis terkirim saat sinyal kembali!"
+      );
+      onSaved();
+      onClose();
+      return;
+    }
 
     setLoading(true);
     try {
@@ -528,6 +728,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   };
 
   const stInfo = STATUS_LABELS[status] || STATUS_LABELS.draft;
+
   return (
     <div className="animate-modal-backdrop fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-xs">
       <div className="animate-modal-panel flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
@@ -665,6 +866,14 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                       <CopyCheck className="h-3.5 w-3.5" /> Salin Bulan Lalu ({prevPeriodLabel})
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={handleAutoFillEmptyCells}
+                    title="Otomatis isi 0 pada kolom angka kosong dan Unknown pada kolom huruf kosong"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-[#0369A1] hover:bg-sky-100"
+                  >
+                    <Wand2 className="h-3.5 w-3.5" /> Auto-Isi Kosong (0 / Unknown)
+                  </button>
                 </div>
               </div>
 
@@ -710,7 +919,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             </div>
           </div>
 
-          {/* TAMPILAN LAYAR HP (KARTU VERTIKAL SEPERTI GOOGLE FORM) */}
+          {/* TAMPILAN LAYAR HP (KARTU VERTIKAL) */}
           <div className="space-y-3 md:hidden">
             {rows.map((r, rIdx) => (
               <div key={rIdx} className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-2xs">
@@ -747,15 +956,27 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                           </div>
                         ) : c.type === "computed_sum" ? (
                           <div className="mt-1 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 tabular-nums text-sm font-extrabold text-[#0369A1]">
-                            {computedNum === 0 ? "-" : computedNum.toLocaleString("id-ID")}
+                            {computedNum === 0 ? "0" : computedNum.toLocaleString("id-ID")}
                           </div>
                         ) : canPenyuluhEdit ? (
-                          <div>
-                            {c.type === "select" ? (
+                          <div className="mt-1">
+                            {c.type === "multiselect" ? (
+                              <MultiSelectIkanCell
+                                value={rawVal}
+                                options={c.options}
+                                onChange={(val) => updateCell(rIdx, c.key, val)}
+                              />
+                            ) : c.type === "select_custom" ? (
+                              <SelectCustomIkanCell
+                                value={rawVal}
+                                options={c.options}
+                                onChange={(val) => updateCell(rIdx, c.key, val)}
+                              />
+                            ) : c.type === "select" ? (
                               <select
                                 value={String(rawVal)}
                                 onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
-                                className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
+                                className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
                               >
                                 <option value="">-- Pilih --</option>
                                 {(c.options || []).map((opt) => (
@@ -765,10 +986,10 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                             ) : (
                               <input
                                 type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
-                                placeholder={c.type === "phone" ? "0812..." : ""}
+                                placeholder={c.type === "number" ? "0" : c.type === "phone" ? "0812..." : "Isi atau Unknown"}
                                 value={String(rawVal)}
                                 onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
-                                className={`mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm ${
+                                className={`h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm ${
                                   c.type === "number" ? "tabular-nums font-semibold" : ""
                                 }`}
                               />
@@ -806,7 +1027,9 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                       className={`${
                         cIdx === 0
                           ? "sticky left-11 z-30 min-w-[185px] border-r-2 border-r-slate-300 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.08)]"
-                          : "min-w-[150px]"
+                          : c.type === "multiselect"
+                          ? "min-w-[230px]"
+                          : "min-w-[160px]"
                       } border border-slate-300 bg-slate-100 px-2.5 py-2.5`}
                     >
                       {c.label}
@@ -843,11 +1066,23 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                             </span>
                           ) : c.type === "computed_sum" ? (
                             <span className="block rounded-lg bg-sky-50/80 px-2.5 py-1.5 text-right tabular-nums text-[13px] font-extrabold text-[#0369A1]">
-                              {computedNum === 0 ? "-" : computedNum.toLocaleString("id-ID")}
+                              {computedNum === 0 ? "0" : computedNum.toLocaleString("id-ID")}
                             </span>
                           ) : canPenyuluhEdit ? (
                             <div>
-                              {c.type === "select" ? (
+                              {c.type === "multiselect" ? (
+                                <MultiSelectIkanCell
+                                  value={rawVal}
+                                  options={c.options}
+                                  onChange={(val) => updateCell(rIdx, c.key, val)}
+                                />
+                              ) : c.type === "select_custom" ? (
+                                <SelectCustomIkanCell
+                                  value={rawVal}
+                                  options={c.options}
+                                  onChange={(val) => updateCell(rIdx, c.key, val)}
+                                />
+                              ) : c.type === "select" ? (
                                 <select
                                   value={String(rawVal)}
                                   onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
@@ -861,7 +1096,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                               ) : (
                                 <input
                                   type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
-                                  placeholder={c.type === "phone" ? "0812..." : ""}
+                                  placeholder={c.type === "number" ? "0" : c.type === "phone" ? "0812..." : ""}
                                   value={String(rawVal)}
                                   onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
                                   className={`h-8 w-full rounded-lg border border-transparent px-2 text-[13px] focus:border-[#0284C7] focus:bg-white focus:outline-none ${
