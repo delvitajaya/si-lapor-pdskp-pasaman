@@ -81,11 +81,13 @@ export default function LoginPage({ onLoginSuccess }) {
         });
         if (error) throw error;
         const row = Array.isArray(data) ? data[0] : data;
-        if (!row?.full_email) {
+        if (!row?.masked_email) {
           throw new Error("NIP tidak ditemukan di database. Hubungi Admin Bidang PDS - DPP Kabupaten Pasaman.");
         }
+        // Demi keamanan, email lengkap tidak dikirim ke aplikasi
         setFoundHint(row);
-        targetEmail = row.full_email;
+        toast.info("Ketik email lengkap Anda (lihat petunjuk di bawah), lalu kirim lagi.");
+        return;
       }
 
       const { error: resetErr } = await supabase.auth.resetPasswordForEmail(targetEmail, {
@@ -335,7 +337,7 @@ export default function LoginPage({ onLoginSuccess }) {
                     <div>
                       <p className="font-extrabold">Akun Ditemukan: {foundHint.nama_lengkap}</p>
                       <p className="mt-0.5">
-                        Email terdaftar: <b className="font-mono">{foundHint.masked_email}</b>. Silakan cek kotak masuk/spam email tersebut untuk klik tautan ganti kata sandi.
+                        Email terdaftar: <b className="font-mono">{foundHint.masked_email}</b>. Ketik email lengkap tersebut di kotak di atas, lalu kirim lagi.
                       </p>
                     </div>
                   </div>
