@@ -671,6 +671,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
     if (!navigator.onLine) {
       addToOfflineQueue({
+        laporanId: existingLaporan?.id || null,
         jenis,
         bulan: Number(bulan),
         tahun: Number(tahun),
