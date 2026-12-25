@@ -179,6 +179,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   const [catatanRevisi, setCatatanRevisi] = useState("");
   const [loading, setLoading] = useState(false);
   const tableScrollRef = useRef(null);
+  const adaPerubahanRef = useRef(false); // true jika ada isian yang belum disimpan
 
   const scrollTableBy = (offset) => {
     if (tableScrollRef.current) {
@@ -202,6 +203,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   useEffect(() => {
     if (!open) return;
     setFaktaChecked(false);
+    adaPerubahanRef.current = false;
     if (existingLaporan) {
       setJenis(existingLaporan.jenis_laporan);
       setBulan(existingLaporan.bulan);
@@ -311,7 +313,9 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
       if (col.type === "number") {
         if (isEmpty) {
-          fixedRow[col.key] = 0;
+          fixedRow[col.key] = "";
+        } else if (/^\d+(\.\d{1,2})?$/.test(String(curVal).trim())) {
+          fixedRow[col.key] = Number(curVal); // angka desimal seperti 2.5 tetap 2,5
         } else {
           const num = Number(
             String(curVal)
@@ -330,7 +334,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         }
       } else if (col.type === "phone") {
         if (isEmpty) {
-          fixedRow[col.key] = "Unknown";
+          fixedRow[col.key] = "-";
         } else {
           const digits = String(curVal).replace(/[^\d+]/g, "");
           fixedRow[col.key] = /^8\d{7,}$/.test(digits) ? `0${digits}` : digits || String(curVal).trim();
@@ -339,20 +343,21 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         if (isEmpty) {
           fixedRow[col.key] = col.options?.[0] || "Ikan Air Tawar";
         } else {
-          fixedRow[col.key] = normalizeKomoditasPasar(curVal, col.options) || "Unknown";
+          fixedRow[col.key] = normalizeKomoditasPasar(curVal, col.options) || "-";
         }
       } else if (col.key === "ppl_nagari") {
-        fixedRow[col.key] = isEmpty ? profile?.nama_lengkap || "Unknown" : String(curVal).trim();
+        fixedRow[col.key] = isEmpty ? profile?.nama_lengkap || "-" : String(curVal).trim();
       } else {
-        fixedRow[col.key] = isEmpty ? "Unknown" : String(curVal).trim();
+        fixedRow[col.key] = isEmpty ? "-" : String(curVal).trim();
       }
     });
     return fixedRow;
   };
 
   const handleAutoFillEmptyCells = () => {
+    adaPerubahanRef.current = true;
     setRows((prev) => prev.map((r) => autoCorrectRowValues(r, schema)));
-    toast.success("Auto-Koreksi berhasil! Nilai, satuan & komoditas disesuaikan; kolom kosong diisi '0' / 'Unknown'.");
+    toast.success("Auto-Koreksi berhasil! Nilai, satuan & komoditas disesuaikan; kolom teks kosong diisi '-'.");
   };
   const handleCopyMasterOnly = () => {
     if (!prevRows.length) {
@@ -367,6 +372,8 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       });
       return obj;
     });
+    if (adaPerubahanRef.current && !window.confirm("Isian yang sekarang akan diganti dengan data bulan lalu. Lanjutkan?")) return;
+    adaPerubahanRef.current = true;
     setRows(masterOnly);
     toast.success(`Berhasil menyalin ${masterOnly.length} identitas dari ${prevPeriodLabel}. Silakan isi angka realisasi bulan ini!`);
   };
@@ -384,11 +391,34 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
   };
 
   const updateCell = (rIdx, key, val) => {
+    adaPerubahanRef.current = true;
     setRows((prev) => prev.map((r, i) => (i === rIdx ? { ...r, [key]: val } : r)));
   };
 
-  const addRow = () => setRows((prev) => [...prev, makeEmptyRow()]);
-  const removeRow = (idx) => setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [makeEmptyRow()]));
+  const addRow = () => {
+    adaPerubahanRef.current = true;
+    setRows((prev) => [...prev, makeEmptyRow()]);
+  };
+
+  const removeRow = (idx) => {
+    // Tanya dulu jika baris yang akan dihapus sudah ada isinya
+    const adaIsi = schema.columns.some(
+      (c) => c.key !== "ppl_nagari" && c.type !== "computed_sum" && String(rows[idx]?.[c.key] ?? "").trim() !== ""
+    );
+    if (adaIsi && !window.confirm(`Yakin ingin menghapus Baris #${idx + 1}? Isinya akan hilang.`)) return;
+    adaPerubahanRef.current = true;
+    setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [makeEmptyRow()]));
+  };
+
+  const handleTutup = () => {
+    if (
+      adaPerubahanRef.current &&
+      !window.confirm("Isian BELUM DISIMPAN dan akan hilang.\n\nTekan OK untuk tetap menutup, atau Batal untuk kembali mengisi.")
+    ) {
+      return;
+    }
+    onClose();
+  };
 
   const handleDownloadTemplate = async () => {
     const token = buildTemplateToken();
@@ -513,7 +543,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               const digits = String(val).replace(/[^\d+]/g, "");
               val = /^8\d{7,}$/.test(digits) ? `0${digits}` : digits || String(val).trim();
             } else if (col.type === "number") {
-              if (typeof val === "number" && !Number.isNaN(val)) {
+              if ((typeof val === "number" && !Number.isNaN(val)) || /s\/d|\d\s*-\s*\d/i.test(String(val))) {
                 val = val;
               } else {
                 const cleaned = String(val)
@@ -567,6 +597,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           ? schema.fixedJenisIkan.map((ikan, idx) => ({ ...(mapped[idx] || {}), jenis_ikan: ikan }))
           : mapped;
 
+        adaPerubahanRef.current = true;
         setRows(finalMapped);
         toast.success(`Format Excel sesuai! Berhasil memasukkan ${finalMapped.length} baris data.`);
       } catch (err) {
@@ -590,13 +621,22 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       return;
     }
 
+    // Kolom angka tidak boleh berisi rentang seperti "6.000 s/d 11.000"
+    const barisRentang = nonEmptyRaw.findIndex((r) =>
+      schema.columns.some((c) => c.type === "number" && /s\/d|\d\s*-\s*\d/i.test(String(r[c.key] ?? "")))
+    );
+    if (barisRentang !== -1) {
+      toast.error(`Baris ke-${barisRentang + 1}: kolom angka harus diisi satu angka saja, bukan rentang.`);
+      return;
+    }
+
     const validRows = nonEmptyRaw.map((r) => autoCorrectRowValues(r, schema));
     setRows(validRows);
 
     if (nextStatus === "menunggu_koordinator") {
       for (let i = 0; i < validRows.length; i += 1) {
         const missingCol = schema.columns.find(
-          (col) => col.required && (!validRows[i][col.key] || validRows[i][col.key] === "Unknown")
+          (col) => col.required && (!validRows[i][col.key] || validRows[i][col.key] === "-")
         );
         if (missingCol) {
           toast.error(`Baris ke-${i + 1}: Kolom "${missingCol.label}" wajib diisi nama aslinya sebelum diajukan!`);
@@ -699,7 +739,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       toast.success(
         nextStatus === "menunggu_koordinator"
           ? "Laporan diajukan ke Koordinator Penyuluh!"
-          : "Draft laporan berhasil disimpan!"
+          : "Laporan disimpan, BELUM dikirim ke Koordinator."
       );
       onSaved();
       onClose();
@@ -806,12 +846,18 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               </p>
             )}
           </div>
-          <button onClick={onClose} className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
-            <X className="h-5 w-5" />
+          <button type="button" onClick={handleTutup} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-100">
+            <X className="h-5 w-5" /> Tutup
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+        <div
+          className="flex-1 space-y-4 overflow-y-auto p-5"
+          onChangeCapture={(e) => {
+            // Centang pernyataan tidak dihitung sebagai isian
+            if (canPenyuluhEdit && e.target.type !== "checkbox" && e.target.type !== "file") adaPerubahanRef.current = true;
+          }}
+        >
           {similarityPct >= 70 && (
             <div className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-xs ${
               similarityPct === 100
@@ -834,13 +880,19 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
           <div className="grid gap-3 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 sm:grid-cols-4">
             <div className="sm:col-span-2">
-              <label className="text-[13px] font-medium text-[#475569]">Jenis Laporan Bulanan (8 Modul)</label>
+              <label className="text-[13px] font-medium text-[#475569]">Jenis Laporan Bulanan</label>
               <select
                 disabled={!canPenyuluhEdit || isEdit}
                 value={jenis}
                 onChange={(e) => {
                   const nextKode = e.target.value;
                   const nextSchema = JENIS_LAPORAN_MAP[nextKode];
+                  const adaIsi = rows.some((r) =>
+                    schema.columns.some(
+                      (c) => !c.fixed && c.key !== "ppl_nagari" && c.type !== "computed_sum" && String(r[c.key] ?? "").trim() !== ""
+                    )
+                  );
+                  if (adaIsi && !window.confirm("Ganti jenis laporan? Isian yang sekarang akan hilang.")) return;
                   setJenis(nextKode);
                   if (nextSchema?.fixedJenisIkan) {
                     setRows(nextSchema.fixedJenisIkan.map((ikan) => ({ jenis_ikan: ikan })));
@@ -927,10 +979,10 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   <button
                     type="button"
                     onClick={handleAutoFillEmptyCells}
-                    title="Otomatis isi 0 pada kolom angka kosong dan Unknown pada kolom huruf kosong"
+                    title="Isi tanda - pada kolom huruf yang kosong"
                     className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-[#0369A1] hover:bg-sky-100"
                   >
-                    <Wand2 className="h-3.5 w-3.5" /> Auto-Isi Kosong (0 / Unknown)
+                    <Wand2 className="h-3.5 w-3.5" /> Isi Kotak Kosong dengan (-)
                   </button>
                 </div>
               </div>
@@ -1042,7 +1094,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                             ) : (
                               <input
                                 type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
-                                placeholder={c.type === "number" ? "0" : c.type === "phone" ? "0812..." : "Isi atau Unknown"}
+                                placeholder={c.type === "number" ? "0" : c.type === "phone" ? "0812..." : "Isi atau -"}
                                 value={String(rawVal)}
                                 onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
                                 className={`h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm ${
@@ -1186,9 +1238,10 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                         <button
                           type="button"
                           onClick={() => removeRow(rIdx)}
-                          className="rounded-lg p-1 text-rose-500 hover:bg-rose-50"
+                          aria-label="Hapus baris"
+                          className="inline-flex min-w-[44px] items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-5 w-5" />
                         </button>
                       </td>
                     )}
@@ -1234,7 +1287,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100"
           >
             <FileDown className="h-4 w-4 text-[#0369A1]" />
-            {status === "disetujui_final" ? "Cetak PDF Resmi SKP (Bertanda Tangan)" : "Pratinjau Draft PDF"}
+            {status === "disetujui_final" ? "Cetak PDF Resmi SKP (Bertanda Tangan)" : "Lihat Contoh Cetakan (PDF)"}
           </button>
 
           <div className="flex flex-wrap gap-2">
@@ -1246,7 +1299,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   onClick={() => saveLaporan("draft")}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
                 >
-                  <Save className="h-3.5 w-3.5" /> Simpan Draft
+                  <Save className="h-3.5 w-3.5" /> Simpan Dulu (Belum Dikirim)
                 </button>
                 <button
                   type="button"
@@ -1254,7 +1307,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   onClick={() => saveLaporan("menunggu_koordinator")}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#0369A1] px-4 py-2 text-xs font-bold text-white hover:bg-[#0284C7]"
                 >
-                  <Send className="h-3.5 w-3.5" /> Ajukan Verifikasi ke Koordinator
+                  <Send className="h-3.5 w-3.5" /> Kirim ke Koordinator
                 </button>
               </>
             )}
