@@ -53,7 +53,7 @@ export default function App() {
   const [laporanList, setLaporanList] = useState([]);
   const [tab, setTab] = useState("laporan");
   const [impersonateUserId, setImpersonateUserId] = useState("self");
-  const [showGuide, setShowGuide] = useState(() => localStorage.getItem("pena_hide_guide") !== "1");
+  const [showGuide, setShowGuide] = useState(() => localStorage.getItem("pena_hide_guide") === "0");
   const [filterJenis, setFilterJenis] = useState("semua");
   const [filterBulan, setFilterBulan] = useState(0);
   const [filterStatus, setFilterStatus] = useState("semua");
@@ -338,7 +338,7 @@ export default function App() {
   };
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-2xs backdrop-blur-md sm:px-8">
+      <header className="top-0 sm:sticky z-30 border-b border-slate-200 bg-white/95 px-4 py-3 shadow-2xs backdrop-blur-md sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
@@ -363,7 +363,7 @@ export default function App() {
             {isSuperAdmin && (
               <div className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs">
                 <Shield className="h-3.5 w-3.5 shrink-0 text-[#0369A1]" />
-                <span className="font-semibold text-slate-700">Samar:</span>
+                <span className="font-semibold text-slate-700">Lihat sebagai:</span>
                 <select
                   value={impersonateUserId}
                   onChange={(e) => setImpersonateUserId(e.target.value)}
@@ -460,7 +460,7 @@ export default function App() {
         <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950 sm:px-8">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
             <p className="font-semibold">
-              Mode Penyamaran Penuh Aktif: Anda bertindak sebagai{" "}
+              Anda sedang bertindak sebagai{" "}
               <b>
                 {targetUser.nama_lengkap} (NIP. {targetUser.nip || "-"} — {targetUser.jabatan || targetUser.role.toUpperCase()})
               </b>
@@ -477,6 +477,52 @@ export default function App() {
         </div>
       )}
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setTab("laporan")}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition-colors ${
+                tab === "laporan" ? "bg-[#0F172A] text-white shadow-xs" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <FileText className="h-4 w-4" /> Daftar Laporan Bulanan
+            </button>
+            {["kabid", "superadmin"].includes(profile.role) && (
+              <button
+                onClick={() => setTab("users")}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition-colors ${
+                  tab === "users" ? "bg-[#0F172A] text-white shadow-xs" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                <Users className="h-4 w-4" /> Kelola Akun Penyuluh, Staf &amp; Koordinator
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isSuperAdmin && tab === "laporan" && laporanList.length > 0 && (
+              <button
+                type="button"
+                onClick={handleResetAllLaporan}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
+              >
+                <Trash2 className="h-4 w-4" /> Reset Semua Laporan
+              </button>
+            )}
+
+            {["penyuluh", "penyuluh_staf", "superadmin"].includes(activeRole) && tab === "laporan" && (
+              <button
+                onClick={() => {
+                  setSelectedLaporan(null);
+                  setModalOpen(true);
+                }}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-base sm:w-auto sm:text-[15px] font-bold text-white shadow-sm hover:bg-[#0284C7]"
+              >
+                <PlusCircle className="h-4 w-4" /> Buat Laporan Bulanan Baru
+              </button>
+            )}
+          </div>
+        </div>
         <div className="mb-5 rounded-2xl border border-slate-200 border-l-4 border-l-[#0369A1] bg-white px-4 py-3.5 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -485,7 +531,7 @@ export default function App() {
                 Panduan Singkat Penggunaan PENA PDS Pasaman
               </span>
               <span className="hidden rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0369A1] sm:inline-block">
-                8 Modul Resmi
+                8 Jenis Laporan
               </span>
             </div>
 
@@ -511,7 +557,7 @@ export default function App() {
               <div className="flex items-start gap-2.5 rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0369A1] text-xs font-bold text-white">1</span>
                 <div>
-                  <p className="text-xs font-bold text-slate-900">Pilih Modul Laporan</p>
+                  <p className="text-xs font-bold text-slate-900">Pilih Jenis Laporan</p>
                   <p className="mt-0.5 text-[11px] text-slate-600">Klik Buat Laporan &amp; pilih 1 dari 8 jenis laporan bulanan.</p>
                 </div>
               </div>
@@ -585,52 +631,6 @@ export default function App() {
           </div>
         )}
 
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setTab("laporan")}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition-colors ${
-                tab === "laporan" ? "bg-[#0F172A] text-white shadow-xs" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              <FileText className="h-4 w-4" /> Daftar Laporan Bulanan
-            </button>
-            {["kabid", "superadmin"].includes(profile.role) && (
-              <button
-                onClick={() => setTab("users")}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-bold transition-colors ${
-                  tab === "users" ? "bg-[#0F172A] text-white shadow-xs" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                }`}
-              >
-                <Users className="h-4 w-4" /> Kelola Akun Penyuluh, Staf &amp; Koordinator
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {isSuperAdmin && tab === "laporan" && laporanList.length > 0 && (
-              <button
-                type="button"
-                onClick={handleResetAllLaporan}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-[13px] font-bold text-rose-700 hover:bg-rose-100"
-              >
-                <Trash2 className="h-4 w-4" /> Reset Semua Laporan
-              </button>
-            )}
-
-            {["penyuluh", "penyuluh_staf", "superadmin"].includes(activeRole) && tab === "laporan" && (
-              <button
-                onClick={() => {
-                  setSelectedLaporan(null);
-                  setModalOpen(true);
-                }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-[13px] font-bold text-white shadow-sm hover:bg-[#0284C7]"
-              >
-                <PlusCircle className="h-4 w-4" /> Buat Laporan Bulanan Baru
-              </button>
-            )}
-          </div>
-        </div>
         {tab === "users" && ["kabid", "superadmin"].includes(profile.role) ? (
           <AdminUsersPanel currentProfile={effectiveProfile} profiles={profiles} onReload={() => loadAllData(session.user.id)} />
         ) : (
@@ -650,7 +650,7 @@ export default function App() {
                   onChange={(e) => setFilterJenis(e.target.value)}
                   className="h-10 min-w-[210px] flex-1 rounded-xl border border-slate-300 bg-[#F8FAFC] px-3 text-[13px] font-semibold text-slate-800"
                 >
-                  <option value="semua">Semua Jenis Laporan (8 Modul)</option>
+                  <option value="semua">Semua Jenis Laporan</option>
                   {Object.values(JENIS_LAPORAN_MAP).map((j) => (
                     <option key={j.kode} value={j.kode}>{j.label}</option>
                   ))}
