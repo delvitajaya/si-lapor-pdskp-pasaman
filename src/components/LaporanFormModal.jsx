@@ -828,9 +828,9 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const stInfo = STATUS_LABELS[status] || STATUS_LABELS.draft;
   return (
-    <div className="animate-modal-backdrop fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-xs">
-      <div className="animate-modal-panel flex max-h-[94vh] w-full max-w-6xl flex-col rounded-3xl border border-slate-200 bg-white shadow-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4">
+    <div className="animate-modal-backdrop fixed inset-0 z-40 flex items-center justify-center bg-slate-900/60 sm:p-4 backdrop-blur-xs">
+      <div className="animate-modal-panel flex h-full w-full max-w-6xl flex-col sm:h-auto sm:max-h-[94vh] sm:rounded-3xl border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-2 border-b px-4 py-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-extrabold text-slate-900">
@@ -845,6 +845,14 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                 Catatan Revisi: {existingLaporan.catatan_revisi}
               </p>
             )}
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100"
+          >
+            <FileDown className="h-4 w-4 text-[#0369A1]" />
+            {status === "disetujui_final" ? "Cetak PDF Resmi SKP (Bertanda Tangan)" : "Lihat Contoh Cetakan (PDF)"}
+          </button>
           </div>
           <button type="button" onClick={handleTutup} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-bold text-slate-700 hover:bg-slate-100">
             <X className="h-5 w-5" /> Tutup
@@ -1280,17 +1288,9 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-[#F8FAFC] px-5 py-3.5">
-          <button
-            type="button"
-            onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100"
-          >
-            <FileDown className="h-4 w-4 text-[#0369A1]" />
-            {status === "disetujui_final" ? "Cetak PDF Resmi SKP (Bertanda Tangan)" : "Lihat Contoh Cetakan (PDF)"}
-          </button>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t bg-[#F8FAFC] px-5 py-3.5">
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>button]:flex-1 [&>button]:justify-center">
             {canPenyuluhEdit && (
               <>
                 <button
