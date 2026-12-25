@@ -199,7 +199,7 @@ export default function LoginPage({ onLoginSuccess }) {
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-sky-300">
                 <FileSpreadsheet className="h-4 w-4" />
               </div>
-              <span>7 Modul Pelaporan Lapangan &amp; Impor Template Excel Terintegrasi</span>
+              <span>8 Jenis Laporan Lapangan &amp; Isi Lewat Excel</span>
             </div>
             <div className="flex items-center gap-3 text-xs text-slate-100">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-cyan-300">
