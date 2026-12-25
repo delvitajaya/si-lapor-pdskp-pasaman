@@ -311,7 +311,9 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
       if (col.type === "number") {
         if (isEmpty) {
-          fixedRow[col.key] = 0;
+          fixedRow[col.key] = "";
+        } else if (/^\d+(\.\d{1,2})?$/.test(String(curVal).trim())) {
+          fixedRow[col.key] = Number(curVal); // angka desimal seperti 2.5 tetap 2,5
         } else {
           const num = Number(
             String(curVal)
@@ -330,7 +332,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         }
       } else if (col.type === "phone") {
         if (isEmpty) {
-          fixedRow[col.key] = "Unknown";
+          fixedRow[col.key] = "-";
         } else {
           const digits = String(curVal).replace(/[^\d+]/g, "");
           fixedRow[col.key] = /^8\d{7,}$/.test(digits) ? `0${digits}` : digits || String(curVal).trim();
@@ -339,12 +341,12 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         if (isEmpty) {
           fixedRow[col.key] = col.options?.[0] || "Ikan Air Tawar";
         } else {
-          fixedRow[col.key] = normalizeKomoditasPasar(curVal, col.options) || "Unknown";
+          fixedRow[col.key] = normalizeKomoditasPasar(curVal, col.options) || "-";
         }
       } else if (col.key === "ppl_nagari") {
-        fixedRow[col.key] = isEmpty ? profile?.nama_lengkap || "Unknown" : String(curVal).trim();
+        fixedRow[col.key] = isEmpty ? profile?.nama_lengkap || "-" : String(curVal).trim();
       } else {
-        fixedRow[col.key] = isEmpty ? "Unknown" : String(curVal).trim();
+        fixedRow[col.key] = isEmpty ? "-" : String(curVal).trim();
       }
     });
     return fixedRow;
@@ -352,7 +354,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
   const handleAutoFillEmptyCells = () => {
     setRows((prev) => prev.map((r) => autoCorrectRowValues(r, schema)));
-    toast.success("Auto-Koreksi berhasil! Nilai, satuan & komoditas disesuaikan; kolom kosong diisi '0' / 'Unknown'.");
+    toast.success("Auto-Koreksi berhasil! Nilai, satuan & komoditas disesuaikan; kolom teks kosong diisi '-'.");
   };
   const handleCopyMasterOnly = () => {
     if (!prevRows.length) {
@@ -513,7 +515,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               const digits = String(val).replace(/[^\d+]/g, "");
               val = /^8\d{7,}$/.test(digits) ? `0${digits}` : digits || String(val).trim();
             } else if (col.type === "number") {
-              if (typeof val === "number" && !Number.isNaN(val)) {
+              if ((typeof val === "number" && !Number.isNaN(val)) || /s\/d|\d\s*-\s*\d/i.test(String(val))) {
                 val = val;
               } else {
                 const cleaned = String(val)
@@ -590,13 +592,22 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       return;
     }
 
+    // Kolom angka tidak boleh berisi rentang seperti "6.000 s/d 11.000"
+    const barisRentang = nonEmptyRaw.findIndex((r) =>
+      schema.columns.some((c) => c.type === "number" && /s\/d|\d\s*-\s*\d/i.test(String(r[c.key] ?? "")))
+    );
+    if (barisRentang !== -1) {
+      toast.error(`Baris ke-${barisRentang + 1}: kolom angka harus diisi satu angka saja, bukan rentang.`);
+      return;
+    }
+
     const validRows = nonEmptyRaw.map((r) => autoCorrectRowValues(r, schema));
     setRows(validRows);
 
     if (nextStatus === "menunggu_koordinator") {
       for (let i = 0; i < validRows.length; i += 1) {
         const missingCol = schema.columns.find(
-          (col) => col.required && (!validRows[i][col.key] || validRows[i][col.key] === "Unknown")
+          (col) => col.required && (!validRows[i][col.key] || validRows[i][col.key] === "-")
         );
         if (missingCol) {
           toast.error(`Baris ke-${i + 1}: Kolom "${missingCol.label}" wajib diisi nama aslinya sebelum diajukan!`);
@@ -609,6 +620,22 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       }
       if (!faktaChecked) {
         toast.error("Centang pernyataan kebenaran data lapangan terlebih dahulu sebelum mengajukan!");
+        return;
+      }
+    }
+
+    // Peringatan jika semua angka sama persis dengan bulan lalu
+    const kolomAngka = schema.columns.filter((c) => c.type === "number");
+    if (nextStatus === "menunggu_koordinator" && kolomAngka.length && prevRows.length) {
+      const sidik = (list) =>
+        list
+          .map((r) => kolomAngka.map((c) => Number(r[c.key]) || 0).join("|"))
+          .sort()
+          .join(";");
+      if (
+        sidik(validRows) === sidik(prevRows) &&
+        !window.confirm("Semua angka SAMA PERSIS dengan bulan lalu. Yakin ini data bulan ini?")
+      ) {
         return;
       }
     }
@@ -635,6 +662,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     setLoading(true);
     try {
       let lapId = existingLaporan?.id;
+      let urutanLama = 0;
       const payload = {
         penyuluh_id: existingLaporan?.penyuluh_id || profile.id,
         koordinator_id: existingLaporan?.koordinator_id || profile.koordinator_id || null,
@@ -650,7 +678,12 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       if (lapId) {
         const { error } = await supabase.from("laporan_bulanan").update(payload).eq("id", lapId);
         if (error) throw error;
-        await supabase.from("laporan_items").delete().eq("laporan_id", lapId);
+        const { data: lama, error: errLama } = await supabase
+          .from("laporan_items")
+          .select("urutan")
+          .eq("laporan_id", lapId);
+        if (errLama) throw errLama;
+        urutanLama = Math.max(0, ...(lama || []).map((x) => Number(x.urutan) || 0));
       } else {
         const { data: ins, error } = await supabase.from("laporan_bulanan").insert(payload).select().single();
         if (error) throw error;
@@ -659,11 +692,20 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
 
       const itemsToInsert = validRows.map((r, i) => ({
         laporan_id: lapId,
-        urutan: i + 1,
+        urutan: urutanLama + i + 1,
         data_json: r,
       }));
+      // Kirim isi baru dulu, baru hapus yang lama, agar data tidak hilang
       const { error: itemErr } = await supabase.from("laporan_items").insert(itemsToInsert);
       if (itemErr) throw itemErr;
+      if (urutanLama > 0) {
+        const { error: hapusErr } = await supabase
+          .from("laporan_items")
+          .delete()
+          .eq("laporan_id", lapId)
+          .lte("urutan", urutanLama);
+        if (hapusErr) throw hapusErr;
+      }
 
       toast.success(
         nextStatus === "menunggu_koordinator"
@@ -896,10 +938,10 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                   <button
                     type="button"
                     onClick={handleAutoFillEmptyCells}
-                    title="Otomatis isi 0 pada kolom angka kosong dan Unknown pada kolom huruf kosong"
+                    title="Isi tanda - pada kolom huruf yang kosong"
                     className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-[#0369A1] hover:bg-sky-100"
                   >
-                    <Wand2 className="h-3.5 w-3.5" /> Auto-Isi Kosong (0 / Unknown)
+                    <Wand2 className="h-3.5 w-3.5" /> Auto-Isi Kosong (-)
                   </button>
                 </div>
               </div>
@@ -1011,7 +1053,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                             ) : (
                               <input
                                 type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
-                                placeholder={c.type === "number" ? "0" : c.type === "phone" ? "0812..." : "Isi atau Unknown"}
+                                placeholder={c.type === "number" ? "0" : c.type === "phone" ? "0812..." : "Isi atau -"}
                                 value={String(rawVal)}
                                 onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
                                 className={`h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm ${
