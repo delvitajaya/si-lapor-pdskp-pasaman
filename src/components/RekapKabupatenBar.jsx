@@ -12,6 +12,9 @@ export default function RekapKabupatenBar({ laporanList, kabid, onReload, onOpen
   const [hanyaSah, setHanyaSah] = useState(true);
   const [loading, setLoading] = useState(false);
 
+  // Nilai negatif = triwulan (khusus pengolahan ikan)
+  const triwulan = jenis === "pengolahan_ikan" && bulan < 0 ? -bulan : 0;
+
   const pendingKabidList = laporanList.filter(
     (l) => l.status === "menunggu_kabid" || l.status === "menunggu_koordinator"
   );
@@ -55,7 +58,8 @@ export default function RekapKabupatenBar({ laporanList, kabid, onReload, onOpen
     try {
       const matching = laporanList.filter((l) => {
         if (l.jenis_laporan !== jenis) return false;
-        if (Number(l.bulan) !== Number(bulan)) return false;
+        const b = Number(l.bulan);
+        if (triwulan ? Math.ceil(b / 3) !== triwulan : b !== bulan) return false;
         if (Number(l.tahun) !== Number(tahun)) return false;
         if (hanyaSah && l.status !== "disetujui_final") return false;
         return true;
@@ -88,6 +92,7 @@ export default function RekapKabupatenBar({ laporanList, kabid, onReload, onOpen
       await generateRekapKabupaten({
         jenisLaporan: jenis,
         bulan,
+        triwulan,
         tahun,
         laporanList: matching,
         allItemsMap,
@@ -136,7 +141,10 @@ export default function RekapKabupatenBar({ laporanList, kabid, onReload, onOpen
         <div className="sm:col-span-5">
           <select
             value={jenis}
-            onChange={(e) => setJenis(e.target.value)}
+            onChange={(e) => {
+              setJenis(e.target.value);
+              if (e.target.value !== "pengolahan_ikan" && bulan < 0) setBulan(new Date().getMonth() + 1);
+            }}
             className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-[13px] font-bold text-slate-800 focus:border-[#0284C7] focus:outline-none"
           >
             {Object.values(JENIS_LAPORAN_MAP).map((j) => (
@@ -154,6 +162,10 @@ export default function RekapKabupatenBar({ laporanList, kabid, onReload, onOpen
             {NAMA_BULAN.map((b) => (
               <option key={b.value} value={b.value}>{b.label}</option>
             ))}
+            {jenis === "pengolahan_ikan" &&
+              ["I", "II", "III", "IV"].map((r, i) => (
+                <option key={r} value={-(i + 1)}>TRIWULAN {r}</option>
+              ))}
           </select>
           <input
             type="number"
