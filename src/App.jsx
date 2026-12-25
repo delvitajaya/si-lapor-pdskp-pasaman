@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   FileText,
   PlusCircle,
@@ -40,6 +40,7 @@ import RekapKabupatenBar from "./components/RekapKabupatenBar";
 import MyProfileModal from "./components/MyProfileModal";
 import NotificationBell from "./components/NotificationBell";
 import AppUpdateBanner from "./components/AppUpdateBanner";
+import { kirimLaporanOffline } from "./lib/kirimOffline";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -113,40 +114,22 @@ export default function App() {
     }
   };
 
+  const sedangKirimRef = useRef(false); // cegah dua pengiriman berjalan bersamaan
   const syncOfflineReports = async (uid) => {
     const queue = getOfflineQueue();
-    if (!queue.length || !navigator.onLine) return;
+    if (sedangKirimRef.current || !queue.length || !navigator.onLine) return;
+    sedangKirimRef.current = true;
 
     setSyncingOffline(true);
     let berhasil = 0;
     try {
       for (const item of queue) {
-        const { data: ins, error } = await supabase
-          .from("laporan_bulanan")
-          .insert({
-            penyuluh_id: item.penyuluh_id,
-            koordinator_id: item.koordinator_id,
-            jenis_laporan: item.jenis,
-            bulan: Number(item.bulan),
-            tahun: Number(item.tahun),
-            kecamatan: item.kecamatan,
-            status: item.nextStatus || "draft",
-            updated_at: new Date().toISOString(),
-          })
-          .select()
-          .single();
-
-        if (error) continue;
-
-        const itemsToInsert = (item.rows || []).map((r, i) => ({
-          laporan_id: ins.id,
-          urutan: i + 1,
-          data_json: r,
-        }));
-        const { error: itemErr } = await supabase.from("laporan_items").insert(itemsToInsert);
-        if (!itemErr) {
+        try {
+          await kirimLaporanOffline(supabase, item);
           removeFromOfflineQueue(item.localId);
           berhasil += 1;
+        } catch (err) {
+          toast.error("Laporan offline belum terkirim: " + err.message);
         }
       }
 
@@ -157,6 +140,7 @@ export default function App() {
       }
     } finally {
       setSyncingOffline(false);
+      sedangKirimRef.current = false;
     }
   };
   useEffect(() => {
