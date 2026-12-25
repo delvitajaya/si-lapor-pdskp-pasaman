@@ -29,7 +29,7 @@ export const NAMA_BULAN = [
 ];
 
 export const STATUS_LABELS = {
-  draft: { label: "Draft Penyuluh", badge: "bg-slate-100 text-slate-700 border-slate-300" },
+  draft: { label: "Belum Dikirim", badge: "bg-slate-100 text-slate-700 border-slate-300" },
   menunggu_koordinator: { label: "Menunggu Verifikasi Koordinator", badge: "bg-amber-100 text-amber-800 border-amber-300" },
   revisi_koordinator: { label: "Revisi dari Koordinator", badge: "bg-rose-100 text-rose-800 border-rose-300" },
   menunggu_kabid: { label: "Menunggu Validasi Kabid", badge: "bg-sky-100 text-[#0369A1] border-sky-300" },
