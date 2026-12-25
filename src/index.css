@@ -55,24 +55,24 @@
 
 /* ===== Keterbacaan untuk pengguna 45 tahun ke atas (warna & template tetap) ===== */
 @theme {
-  --text-xs: 0.875rem;              /* 14px (dulu 12px) */
+  --text-xs: 0.9375rem;             /* 15px */
   --text-xs--line-height: 1.25rem;
-  --text-sm: 0.9375rem;             /* 15px (dulu 14px) */
+  --text-sm: 1rem;                  /* 16px */
   --text-sm--line-height: 1.375rem;
 }
 
 /* Sengaja di luar @layer agar menang atas ukuran kecil yang ditulis di komponen */
-.text-\[10px\] { font-size: 12px; }
-.text-\[11px\] { font-size: 13px; }
-.text-\[12px\] { font-size: 14px; }
-.text-\[13px\] { font-size: 15px; }
+.text-\[10px\] { font-size: 14px; }
+.text-\[11px\] { font-size: 15px; }
+.text-\[12px\] { font-size: 16px; }
+.text-\[13px\] { font-size: 16px; }
 
-/* Tombol, pilihan, dan kotak isian minimal 44px agar mudah disentuh jempol */
+/* Tombol, pilihan, dan kotak isian minimal 48px agar mudah disentuh jempol */
 button,
 select,
 label.cursor-pointer,
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]) {
-  min-height: 44px;
+  min-height: 48px;
 }
 
 input[type="checkbox"] {

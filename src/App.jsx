@@ -477,6 +477,17 @@ export default function App() {
         </div>
       )}
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+            {["penyuluh", "penyuluh_staf", "superadmin"].includes(activeRole) && tab === "laporan" && (
+              <button
+                onClick={() => {
+                  setSelectedLaporan(null);
+                  setModalOpen(true);
+                }}
+                className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-base sm:w-auto sm:text-[15px] font-bold text-white shadow-sm hover:bg-[#0284C7]"
+              >
+                <PlusCircle className="h-4 w-4" /> Buat Laporan
+              </button>
+            )}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             <button
@@ -510,17 +521,6 @@ export default function App() {
               </button>
             )}
 
-            {["penyuluh", "penyuluh_staf", "superadmin"].includes(activeRole) && tab === "laporan" && (
-              <button
-                onClick={() => {
-                  setSelectedLaporan(null);
-                  setModalOpen(true);
-                }}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0369A1] px-4 py-2.5 text-base sm:w-auto sm:text-[15px] font-bold text-white shadow-sm hover:bg-[#0284C7]"
-              >
-                <PlusCircle className="h-4 w-4" /> Buat Laporan Bulanan Baru
-              </button>
-            )}
           </div>
         </div>
         <div className="mb-5 rounded-2xl border border-slate-200 border-l-4 border-l-[#0369A1] bg-white px-4 py-3.5 shadow-2xs">
@@ -586,9 +586,9 @@ export default function App() {
           )}
         </div>
         {dataLoading ? (
-          <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
             {[1, 2, 3].map((sk) => (
-              <div key={sk} className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div key={sk} className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-4 shadow-2xs">
                 <div className="space-y-2">
                   <div className="h-3.5 w-32 animate-pulse rounded-md bg-slate-200" />
                   <div className="h-7 w-16 animate-pulse rounded-lg bg-slate-200" />
@@ -598,33 +598,33 @@ export default function App() {
             ))}
           </div>
         ) : (
-          <div className="mb-6 grid gap-3 sm:grid-cols-3">
-            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-4 shadow-2xs">
               <div>
                 <p className="text-[13px] font-medium text-slate-600">Total Laporan Terdata</p>
                 <p className="mt-1 tabular-nums text-2xl font-extrabold text-slate-900">{stats.total}</p>
               </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-50 text-[#0369A1]">
+              <div className="hidden h-11 w-11 items-center justify-center rounded-2xl sm:flex bg-sky-50 text-[#0369A1]">
                 <FileText className="h-5 w-5" />
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-white p-4 shadow-2xs">
+            <div className="flex items-center justify-between rounded-2xl border border-amber-200 bg-white p-2.5 sm:p-4 shadow-2xs">
               <div>
                 <p className="text-[13px] font-medium text-amber-800">
                   {["penyuluh", "penyuluh_staf"].includes(activeRole) ? "Status Berjalan" : "Menunggu Verifikasi"}
                 </p>
                 <p className="mt-1 tabular-nums text-2xl font-extrabold text-amber-600">{stats.menunggu}</p>
               </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
+              <div className="hidden h-11 w-11 items-center justify-center rounded-2xl sm:flex bg-amber-50 text-amber-500">
                 <Clock className="h-5 w-5" />
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-2xl border border-sky-200 bg-white p-4 shadow-2xs">
+            <div className="flex items-center justify-between rounded-2xl border border-sky-200 bg-white p-2.5 sm:p-4 shadow-2xs">
               <div>
                 <p className="text-[13px] font-medium text-[#0369A1]">Sah &amp; Siap Bukti SKP</p>
                 <p className="mt-1 tabular-nums text-2xl font-extrabold text-[#0369A1]">{stats.sah}</p>
               </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-50 text-[#0284C7]">
+              <div className="hidden h-11 w-11 items-center justify-center rounded-2xl sm:flex bg-sky-50 text-[#0284C7]">
                 <CheckCircle2 className="h-5 w-5" />
               </div>
             </div>
@@ -752,7 +752,7 @@ export default function App() {
                               </>
                             ) : (
                               <>
-                                <Clock className="h-3.5 w-3.5 text-amber-500" /> Buka &amp; Proses
+                                <Clock className="h-3.5 w-3.5 text-amber-500" /> Lanjutkan
                               </>
                             )}
                           </button>
