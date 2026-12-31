@@ -122,6 +122,17 @@ const angka = { type: "number" };
 const hp = { type: "phone" };
 const pilih = (options) => ({ type: "select", options });
 const ppl = k("ppl_nagari", "PPL NAGARI");
+const banyak = (options) => ({ type: "multiselect", options });
+
+// Isi pilihan dropdown; tambah atau ubah di sini
+const IKAN_BUDIDAYA = ["Mas", "Nila", "Lele", "Gurami", "Patin", "Bawal", "Nilem"];
+const IKAN_KONSUMSI = ["Nila", "Mas", "Lele", "Patin", "Gurami", "Tongkol", "Tuna", "Kembung", "Teri", "Udang"];
+const TAHUN = Array.from({ length: new Date().getFullYear() - 1989 }, (_, i) => String(new Date().getFullYear() - i));
+const HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+const NAMA_KEC = KECAMATAN_PASAMAN.map((n) => n.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()));
+const PEMASARAN = ["Pasaman", "Sumbar", "Sumut", "Riau", ...NAMA_KEC];
+const ASAL_IKAN = [...NAMA_KEC, "Pasaman Barat", "Padang", "Sumatera Utara", "Riau"];
+const PELATIHAN = ["CBIB", "CPIB"];
 
 const jenisLaporan = (kode, label, judul, posisiKecamatan, columns) => ({
   kode,
@@ -153,7 +164,7 @@ export const JENIS_LAPORAN_MAP = {
       k("nilai_produksi", "HARGA JUAL PRODUKSI (Rp/kg)", angka),
       k("siklus_produksi", "SIKLUS PRODUKSI PER BULAN (Kali/bln)", angka),
       k("bantuan", "BANTUAN YANG PERNAH DITERIMA (JENIS BANTUAN)"),
-      k("tahun_bantuan", "TAHUN DITERIMANYA BANTUAN"),
+      k("tahun_bantuan", "TAHUN DITERIMANYA BANTUAN", pilih(TAHUN)),
       k("ppl_nagari", "NAMA PPL NAGARI"),
     ]
   ),
@@ -166,20 +177,20 @@ export const JENIS_LAPORAN_MAP = {
     [
       k("nama_upr", "NAMA UPR", { required: true }),
       k("alamat_nagari", "NAGARI", { type: "nagari" }),
-      k("tahun_berdiri", "TAHUN BERDIRI"),
+      k("tahun_berdiri", "TAHUN BERDIRI", pilih(TAHUN)),
       k("luas_lahan", "LUAS LAHAN UPR"),
-      k("komoditas", "JENIS IKAN"),
+      k("komoditas", "JENIS IKAN", banyak(IKAN_BUDIDAYA)),
       k("induk_jantan", "JUMLAH INDUK JANTAN", angka),
       k("ska_jantan", "APAKAH INDUK MEMILIKI SKA (Ya/Tidak)", pilih(["Ya", "Tidak"])),
-      k("tahun_ska_jantan", "TAHUN PENERIMAAN SKA"),
+      k("tahun_ska_jantan", "TAHUN PENERIMAAN SKA", pilih(TAHUN)),
       k("lembaga_ska_jantan", "NAMA LEMBAGA YANG MENGELUARKAN SKA"),
       k("induk_betina", "JUMLAH INDUK BETINA", angka),
       k("ska_betina", "APAKAH INDUK MEMILIKI SKA (Ya/Tidak) 2", pilih(["Ya", "Tidak"])),
-      k("tahun_ska_betina", "TAHUN PENERIMAAN SKA 2"),
+      k("tahun_ska_betina", "TAHUN PENERIMAAN SKA 2", pilih(TAHUN)),
       k("lembaga_ska_betina", "NAMA LEMBAGA YANG MENGELUARKAN SKA 2"),
       k("produksi_ekor", "KAPASITAS PRODUKSI (ekor/bln)", angka),
-      k("tujuan_pemasaran", "DAERAH PEMASARAN"),
-      k("pelatihan", "PELATIHAN YANG PERNAH DIIKUTI"),
+      k("tujuan_pemasaran", "DAERAH PEMASARAN", banyak(PEMASARAN)),
+      k("pelatihan", "PELATIHAN YANG PERNAH DIIKUTI", banyak(PELATIHAN)),
       k("bantuan", "JENIS BANTUAN YANG PERNAH DITERIMA"),
       ppl,
     ]
@@ -192,7 +203,7 @@ export const JENIS_LAPORAN_MAP = {
     1,
     [
       k("nama_toke", "NAMA PERUSAHAAN/TOKE", { required: true }),
-      k("jenis_ikan", "JENIS IKAN"),
+      k("jenis_ikan", "JENIS IKAN", banyak(IKAN_BUDIDAYA)),
       k("kapasitas_ton", "KAPASITAS (TON)"),
       k("produksi_ton", "PRODUKSI (TON/bln)"),
       k("harga_ikan", "HARGA JUAL IKAN (Rp/Kg)"),
@@ -208,12 +219,12 @@ export const JENIS_LAPORAN_MAP = {
     [
       k("nama_pokdakan", "NAMA POKDAKAN", { required: true }),
       k("nama_ketua", "KETUA/PEMILIK"),
-      k("tahun_berdiri", "TAHUN BERDIRI"),
+      k("tahun_berdiri", "TAHUN BERDIRI", pilih(TAHUN)),
       k("alamat_nagari", "NAGARI", { type: "nagari" }),
       k("kapasitas", "KAPASITAS PRODUKSI"),
-      k("tujuan_pemasaran", "DAERAH PEMASARAN"),
+      k("tujuan_pemasaran", "DAERAH PEMASARAN", banyak(PEMASARAN)),
       k("luas_lahan", "LUAS LAHAN POKDAKAN"),
-      k("pelatihan", "PELATIHAN YANG PERNAH DIIKUTI"),
+      k("pelatihan", "PELATIHAN YANG PERNAH DIIKUTI", banyak(PELATIHAN)),
       k("bantuan", "BANTUAN YANG PERNAH DITERIMA"),
       ppl,
     ]
@@ -225,9 +236,9 @@ export const JENIS_LAPORAN_MAP = {
     ["DATA INFORMASI PENYEDIA MAKANAN BERBAHAN IKAN", "{periode}", "KABUPATEN PASAMAN"],
     3,
     [
-      k("jenis_ikan", "JENIS IKAN YANG DIGUNAKAN"),
+      k("jenis_ikan", "JENIS IKAN YANG DIGUNAKAN", banyak(IKAN_KONSUMSI)),
       k("nama_instansi", "NAMA INSTANSI (SPPG, LAPAS, LEMBAGA PENDIDIKAN, RUMAH MAKAN)", { required: true }),
-      k("jenis_penyedia", "JENIS PENYEDIA MAKANAN"),
+      k("jenis_penyedia", "JENIS PENYEDIA MAKANAN", pilih(["Tetap", "Tidak Tetap"])),
       k("nagari", "DESA/KELURAHAN", { type: "nagari" }),
       k("alamat", "ALAMAT"),
       k("jumlah_ikan", "JUMLAH IKAN YANG DIGUNAKAN (Kg/Bln)", angka),
@@ -245,7 +256,7 @@ export const JENIS_LAPORAN_MAP = {
       k("nama_kelompok", "NAMA KELOMPOK", { required: true }),
       k("jenis_kelompok", "JENIS KEGIATAN", pilih(["PEMBUDIDAYAAN IKAN", "PEMBENIHAN IKAN", "PENGOLAHAN IKAN", "PEMASARAN IKAN"])),
       k("nama_ketua", "NAMA KETUA (PEMILIK) DAN ANGGOTA"),
-      k("status_anggota", "STATUS"),
+      k("status_anggota", "STATUS", pilih(["Ketua/Pemilik", "Anggota"])),
       k("alamat_nagari", "NAGARI", { type: "nagari" }),
       k("alamat", "ALAMAT"),
       k("status_badan_hukum", "TELAH MEMILIKI KUSUKA", pilih(["SUDAH", "BELUM"])),
@@ -265,8 +276,8 @@ export const JENIS_LAPORAN_MAP = {
         k("nama_pasar", "NAMA PASAR", { required: true }),
         k("harga_rata", "RATA-RATA HARGA (Rp/Kg)", angka),
         k("terjual_kg", "RATA-RATA IKAN TERJUAL (Kg/Bulan)", angka),
-        k("asal_ikan", "ASAL IKAN"),
-        k("hari_pasar", "HARI PASAR"),
+        k("asal_ikan", "ASAL IKAN", banyak(ASAL_IKAN)),
+        k("hari_pasar", "HARI PASAR", banyak(HARI)),
       ]
     ),
     tampilkanNamaPpl: true,
@@ -285,3 +296,18 @@ export const JENIS_LAPORAN_MAP = {
     ]
   ),
 };
+
+// Data bulanan: dikosongkan saat "Salin Bulan Lalu" dan wajib diisi sebelum dikirim
+const DATA_BULANAN = {
+  pengolahan_ikan: ["tk_laki", "tk_perempuan", "kapasitas_bahan_baku", "harga_bahan_baku", "kapasitas_produk", "nilai_produksi", "siklus_produksi"],
+  upr: ["induk_jantan", "induk_betina", "produksi_ekor", "tujuan_pemasaran"],
+  stok_ikan: ["produksi_ton", "harga_ikan"],
+  informasi_pokdakan: ["kapasitas", "tujuan_pemasaran"],
+  konsumsi_ikan: ["jumlah_ikan", "harga_ikan"],
+  pasar_ikan: ["harga_rata", "terjual_kg", "asal_ikan"],
+};
+Object.entries(DATA_BULANAN).forEach(([jenis, keys]) => {
+  JENIS_LAPORAN_MAP[jenis].columns = JENIS_LAPORAN_MAP[jenis].columns.map((c) =>
+    keys.includes(c.key) ? { ...c, bulanan: true } : c
+  );
+});
