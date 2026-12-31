@@ -1,3 +1,4 @@
+import { PilihanSatu, PilihanBanyak } from "./PilihanInput";
 import { NAGARI_PER_KECAMATAN, cocokkanNagari } from "../lib/daftarNagari";
 import { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
@@ -50,123 +51,6 @@ const normalizeKomoditasPasar = (rawVal, options = []) => {
 
   return "";
 };
-function MultiSelectIkanCell({ value, options = [], onChange }) {
-  const [open, setOpen] = useState(false);
-  const selectedList = String(value || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  const toggleItem = (opt) => {
-    const exists = selectedList.some((x) => x.toLowerCase() === opt.toLowerCase());
-    const next = exists
-      ? selectedList.filter((x) => x.toLowerCase() !== opt.toLowerCase())
-      : [...selectedList, opt];
-    onChange(next.join(", "));
-  };
-
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex min-h-8 w-full flex-wrap items-center justify-between gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-left text-[12px] hover:border-[#0284C7]"
-      >
-        {selectedList.length > 0 ? (
-          <div className="flex flex-wrap gap-1">
-            {selectedList.map((item) => (
-              <span
-                key={item}
-                className="rounded-md bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold text-[#0369A1]"
-              >
-                {item}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span className="text-slate-400">-- Pilih Jenis Ikan (Bisa Banyak) --</span>
-        )}
-        <span className="ml-auto shrink-0 text-[10px] font-bold text-[#0369A1]">
-          {open ? "Tutup" : "Pilih ▼"}
-        </span>
-      </button>
-
-      {open && (
-        <div className="fixed inset-x-4 top-24 z-50 max-h-72 overflow-y-auto rounded-2xl border border-sky-300 bg-white p-2.5 shadow-2xl md:absolute md:inset-x-auto md:left-0 md:top-full md:mt-1 md:w-72">
-          <div className="mb-1.5 flex items-center justify-between border-b border-slate-100 pb-1.5">
-            <span className="text-[11px] font-extrabold text-[#0369A1]">
-              Pilih Jenis Ikan ({selectedList.length} dipilih)
-            </span>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-lg bg-[#0369A1] px-2.5 py-0.5 text-[11px] font-bold text-white"
-            >
-              Selesai
-            </button>
-          </div>
-          <div className="space-y-1">
-            {options.map((opt) => {
-              const checked = selectedList.some((x) => x.toLowerCase() === opt.toLowerCase());
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => toggleItem(opt)}
-                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
-                    checked ? "bg-sky-50 font-bold text-[#0369A1]" : "text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  <span>{opt}</span>
-                  {checked && <Check className="h-3.5 w-3.5 text-[#0369A1]" />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-function SelectCustomIkanCell({ value, options = [], onChange }) {
-  const strVal = String(value ?? "");
-  const isCustomInit = strVal !== "" && !options.some((o) => o.toLowerCase() === strVal.toLowerCase());
-  const [customMode, setCustomMode] = useState(isCustomInit);
-
-  return (
-    <div className="space-y-1">
-      <select
-        value={customMode ? "__CUSTOM__" : strVal}
-        onChange={(e) => {
-          const v = e.target.value;
-          if (v === "__CUSTOM__") {
-            setCustomMode(true);
-            onChange("");
-          } else {
-            setCustomMode(false);
-            onChange(v);
-          }
-        }}
-        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[13px] font-semibold focus:border-[#0284C7] focus:outline-none"
-      >
-        <option value="">-- Pilih Jenis Ikan --</option>
-        {options.map((opt) => (
-          <option key={opt} value={opt}>{opt}</option>
-        ))}
-        <option value="__CUSTOM__">+ Ketik Nama Ikan Kustom...</option>
-      </select>
-      {customMode && (
-        <input
-          type="text"
-          placeholder="Ketik nama ikan kustom..."
-          value={strVal}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-8 w-full rounded-lg border border-sky-300 bg-sky-50/40 px-2 text-[13px] font-semibold text-slate-900 focus:border-[#0284C7] focus:bg-white focus:outline-none"
-        />
-      )}
-    </div>
-  );
-}
 
 export default function LaporanFormModal({ open, onClose, profile, profiles, existingLaporan, onSaved, onOpenTtd }) {
   const [jenis, setJenis] = useState("pengolahan_ikan");
@@ -305,25 +189,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     return row;
   };
 
-  // Dropdown nagari mengikuti kecamatan laporan
-  const PILIHAN_NAGARI = (rIdx, key, nilai) => {
-    const daftar = NAGARI_PER_KECAMATAN[kecamatan] || [];
-    const terpilih = cocokkanNagari(kecamatan, nilai);
-    return (
-      <select
-        value={String(terpilih)}
-        onChange={(e) => updateCell(rIdx, key, e.target.value)}
-        className="w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
-      >
-        <option value="">-- Pilih Nagari --</option>
-        {/* isian lama yang tidak ada di daftar tetap ditampilkan */}
-        {terpilih && !daftar.includes(terpilih) && <option value={terpilih}>{terpilih}</option>}
-        {daftar.map((n) => (
-          <option key={n} value={n}>Nagari {n}</option>
-        ))}
-      </select>
-    );
-  };
+  const belumDiisi = (v) => ["", "-"].includes(String(v ?? "").trim());
 
   const autoCorrectRowValues = (rowObj, targetSchema = schema) => {
     const fixedRow = { ...rowObj };
@@ -394,14 +260,14 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
       const obj = {};
       schema.columns.forEach((col) => {
         if (col.type === "computed_sum") return;
-        obj[col.key] = col.type === "number" ? "" : (pr[col.key] ?? "");
+        obj[col.key] = col.bulanan ? "" : (pr[col.key] ?? "");
       });
       return obj;
     });
     if (adaPerubahanRef.current && !window.confirm("Isian yang sekarang akan diganti dengan data bulan lalu. Lanjutkan?")) return;
     adaPerubahanRef.current = true;
     setRows(masterOnly);
-    toast.success(`Berhasil menyalin ${masterOnly.length} identitas dari ${prevPeriodLabel}. Silakan isi angka realisasi bulan ini!`);
+    toast.success(`Berhasil menyalin ${masterOnly.length} identitas dari ${prevPeriodLabel}. Isi kotak kuning dengan data bulan ini (0 jika tidak ada).`);
   };
 
   const buildTemplateToken = () => {
@@ -431,7 +297,13 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     const adaIsi = schema.columns.some(
       (c) => c.key !== "ppl_nagari" && c.type !== "computed_sum" && String(rows[idx]?.[c.key] ?? "").trim() !== ""
     );
-    if (adaIsi && !window.confirm(`Yakin ingin menghapus Baris #${idx + 1}? Isinya akan hilang.`)) return;
+    const kolomNama = schema.columns.find((c) => c.required) || schema.columns[0];
+    const nama = String(rows[idx]?.[kolomNama.key] ?? "").trim() || `Baris #${idx + 1}`;
+    if (
+      adaIsi &&
+      !window.confirm(`Hapus ${nama}? Hapus hanya kalau sudah tutup atau pindah. Kalau bulan ini tidak produksi, batalkan dan isi 0.`)
+    )
+      return;
     adaPerubahanRef.current = true;
     setRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [makeEmptyRow()]));
   };
@@ -599,14 +471,11 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
               if (exact) {
                 val = exact;
               } else if (col.key === "kelompok_komoditas") {
-                val = normalizeKomoditasPasar(rawStr, col.options);
+                val = normalizeKomoditasPasar(rawStr, col.options) || rawStr;
               } else if (col.type === "select_custom") {
                 val = rawStr;
               } else {
-                const partial = (col.options || []).find(
-                  (o) => lower !== "" && (o.toLowerCase().includes(lower) || lower.includes(o.toLowerCase()))
-                );
-                val = partial || "";
+                val = rawStr;
               }
             } else {
               val = String(val ?? "").trim();
@@ -645,6 +514,16 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     if (!nonEmptyRaw.length) {
       toast.error("Isi minimal 1 baris data sebelum menyimpan.");
       return;
+    }
+
+    if (nextStatus === "menunggu_koordinator") {
+      for (let i = 0; i < nonEmptyRaw.length; i += 1) {
+        const kurang = schema.columns.find((c) => c.bulanan && belumDiisi(nonEmptyRaw[i][c.key]));
+        if (kurang) {
+          toast.error(`Baris ke-${i + 1}: "${kurang.label}" belum diisi. Isi 0 jika bulan ini tidak ada.`);
+          return;
+        }
+      }
     }
 
     // Kolom angka tidak boleh berisi rentang seperti "6.000 s/d 11.000"
@@ -1102,36 +981,17 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                             {computedNum === 0 ? "0" : computedNum.toLocaleString("id-ID")}
                           </div>
                         ) : canPenyuluhEdit ? (
-                          <div className="mt-1">
+                          <div className={c.bulanan && belumDiisi(rawVal) ? "mt-1 rounded-xl bg-amber-200 p-1.5" : "mt-1"}>
                             {c.type === "multiselect" ? (
-                              <MultiSelectIkanCell
-                                value={rawVal}
-                                options={c.options}
-                                onChange={(val) => updateCell(rIdx, c.key, val)}
-                              />
-                            ) : c.type === "select_custom" ? (
-                              <SelectCustomIkanCell
-                                value={rawVal}
-                                options={c.options}
-                                onChange={(val) => updateCell(rIdx, c.key, val)}
-                              />
-                            ) : c.type === "nagari" ? (
-                                PILIHAN_NAGARI(rIdx, c.key, rawVal)
-                            ) : c.type === "select" ? (
-                              <select
-                                value={String(rawVal)}
-                                onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
-                                className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
-                              >
-                                <option value="">-- Pilih --</option>
-                                {(c.options || []).map((opt) => (
-                                  <option key={opt} value={opt}>{opt}</option>
-                                ))}
-                              </select>
-                            ) : (
+  <PilihanBanyak key={`${rows.length}-${rIdx}-${c.key}`} value={rawVal} options={c.options} onChange={(val) => updateCell(rIdx, c.key, val)} />
+) : c.type === "select" || c.type === "select_custom" ? (
+  <PilihanSatu key={`${rows.length}-${rIdx}-${c.key}`} value={rawVal} options={c.options} onChange={(val) => updateCell(rIdx, c.key, val)} />
+) : c.type === "nagari" ? (
+  <PilihanSatu key={`${kecamatan}-${rows.length}-${rIdx}-${c.key}`} awalan="Nagari " value={cocokkanNagari(kecamatan, rawVal)} options={NAGARI_PER_KECAMATAN[kecamatan] || []} onChange={(val) => updateCell(rIdx, c.key, val)} />
+) : (
                               <input
                                 type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
-                                placeholder={c.type === "number" ? "0" : c.type === "phone" ? "0812..." : "Isi atau -"}
+                                placeholder={c.type === "number" ? "Isi angka" : c.type === "phone" ? "0812..." : "Isi atau -"}
                                 value={String(rawVal)}
                                 onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
                                 className={`h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm ${
@@ -1203,7 +1063,7 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                         : "";
 
                       return (
-                        <td key={c.key} className={`border border-slate-200 p-1 align-top ${stickyFirstClass}`}>
+                        <td key={c.key} className={`border border-slate-200 p-1 align-top ${stickyFirstClass} ${canPenyuluhEdit && c.bulanan && belumDiisi(rawVal) ? "bg-amber-200" : ""}`}>
                           {c.fixed ? (
                             <span className="block rounded-lg bg-slate-100 px-2.5 py-1.5 font-bold text-slate-900">
                               {String(rawVal || "-")}
@@ -1215,34 +1075,15 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                           ) : canPenyuluhEdit ? (
                             <div>
                               {c.type === "multiselect" ? (
-                                <MultiSelectIkanCell
-                                  value={rawVal}
-                                  options={c.options}
-                                  onChange={(val) => updateCell(rIdx, c.key, val)}
-                                />
-                              ) : c.type === "select_custom" ? (
-                                <SelectCustomIkanCell
-                                  value={rawVal}
-                                  options={c.options}
-                                  onChange={(val) => updateCell(rIdx, c.key, val)}
-                                />
-                              ) : c.type === "nagari" ? (
-                                PILIHAN_NAGARI(rIdx, c.key, rawVal)
-                            ) : c.type === "select" ? (
-                                <select
-                                  value={String(rawVal)}
-                                  onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
-                                  className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2 text-[13px] font-semibold focus:border-[#0284C7] focus:outline-none"
-                                >
-                                  <option value="">-- Pilih --</option>
-                                  {(c.options || []).map((opt) => (
-                                    <option key={opt} value={opt}>{opt}</option>
-                                  ))}
-                                </select>
-                              ) : (
+  <PilihanBanyak key={`${rows.length}-${rIdx}-${c.key}`} value={rawVal} options={c.options} onChange={(val) => updateCell(rIdx, c.key, val)} />
+) : c.type === "select" || c.type === "select_custom" ? (
+  <PilihanSatu key={`${rows.length}-${rIdx}-${c.key}`} value={rawVal} options={c.options} onChange={(val) => updateCell(rIdx, c.key, val)} />
+) : c.type === "nagari" ? (
+  <PilihanSatu key={`${kecamatan}-${rows.length}-${rIdx}-${c.key}`} awalan="Nagari " value={cocokkanNagari(kecamatan, rawVal)} options={NAGARI_PER_KECAMATAN[kecamatan] || []} onChange={(val) => updateCell(rIdx, c.key, val)} />
+) : (
                                 <input
                                   type={c.type === "number" ? "number" : c.type === "phone" ? "tel" : "text"}
-                                  placeholder={c.type === "number" ? "0" : c.type === "phone" ? "0812..." : ""}
+                                  placeholder={c.type === "number" ? "Isi angka" : c.type === "phone" ? "0812..." : ""}
                                   value={String(rawVal)}
                                   onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
                                   className={`h-8 w-full rounded-lg border border-transparent px-2 text-[13px] focus:border-[#0284C7] focus:bg-white focus:outline-none ${
