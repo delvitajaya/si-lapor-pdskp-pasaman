@@ -1,3 +1,4 @@
+import { NAGARI_PER_KECAMATAN, cocokkanNagari } from "../lib/daftarNagari";
 import { useEffect, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { Plus, Trash2, Upload, Send, CheckCircle2, RotateCcw, FileDown, X, Save, FileSpreadsheet, CopyCheck, AlertTriangle, ChevronLeft, ChevronRight, Wand2, Check } from "lucide-react";
@@ -304,6 +305,26 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
     return row;
   };
 
+  // Dropdown nagari mengikuti kecamatan laporan
+  const PILIHAN_NAGARI = (rIdx, key, nilai) => {
+    const daftar = NAGARI_PER_KECAMATAN[kecamatan] || [];
+    const terpilih = cocokkanNagari(kecamatan, nilai);
+    return (
+      <select
+        value={String(terpilih)}
+        onChange={(e) => updateCell(rIdx, key, e.target.value)}
+        className="w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
+      >
+        <option value="">-- Pilih Nagari --</option>
+        {/* isian lama yang tidak ada di daftar tetap ditampilkan */}
+        {terpilih && !daftar.includes(terpilih) && <option value={terpilih}>{terpilih}</option>}
+        {daftar.map((n) => (
+          <option key={n} value={n}>Nagari {n}</option>
+        ))}
+      </select>
+    );
+  };
+
   const autoCorrectRowValues = (rowObj, targetSchema = schema) => {
     const fixedRow = { ...rowObj };
     targetSchema.columns.forEach((col) => {
@@ -351,6 +372,11 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
         fixedRow[col.key] = isEmpty ? "-" : String(curVal).trim();
       }
     });
+    targetSchema.columns
+      .filter((col) => col.type === "nagari")
+      .forEach((col) => {
+        fixedRow[col.key] = cocokkanNagari(kecamatan, fixedRow[col.key]);
+      });
     return fixedRow;
   };
 
@@ -1089,6 +1115,8 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                                 options={c.options}
                                 onChange={(val) => updateCell(rIdx, c.key, val)}
                               />
+                            ) : c.type === "nagari" ? (
+                                PILIHAN_NAGARI(rIdx, c.key, rawVal)
                             ) : c.type === "select" ? (
                               <select
                                 value={String(rawVal)}
@@ -1198,7 +1226,9 @@ export default function LaporanFormModal({ open, onClose, profile, profiles, exi
                                   options={c.options}
                                   onChange={(val) => updateCell(rIdx, c.key, val)}
                                 />
-                              ) : c.type === "select" ? (
+                              ) : c.type === "nagari" ? (
+                                PILIHAN_NAGARI(rIdx, c.key, rawVal)
+                            ) : c.type === "select" ? (
                                 <select
                                   value={String(rawVal)}
                                   onChange={(e) => updateCell(rIdx, c.key, e.target.value)}
